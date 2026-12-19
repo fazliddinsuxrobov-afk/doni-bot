@@ -20,7 +20,7 @@ dp = Dispatcher()
 @dp.message(Command('start'))
 async def start(message: types.Message):
     text = f"""
-    Doni bot qalesan
+    salom {message.from_user.first_name} bot!
 """
     await message.answer(text=text)
 
