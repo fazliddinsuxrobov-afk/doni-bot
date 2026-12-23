@@ -3,9 +3,14 @@ import logging
 import os
 import sys
 
-from aiogram import Bot, Dispatcher, F, types
-from aiogram.filters import Command
+from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+from aiogram.types import BotCommand
 from dotenv import load_dotenv
+
+import db
+from handlers import menu, play
 
 load_dotenv()
 
@@ -14,25 +19,20 @@ if not TOKEN:
     sys.exit("BOT_TOKEN не найден. Создай .env по примеру .env.example")
 
 
-dp = Dispatcher()
-
-
-@dp.message(Command('start'))
-async def start(message: types.Message):
-    text = f"""
-    salom {message.from_user.first_name} bot!
-"""
-    await message.answer(text=text)
-
-
-
-
-
-
-
-
 async def main() -> None:
-    bot = Bot(token=TOKEN)
+    db.init()
+
+    bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    dp = Dispatcher()
+    dp.include_routers(menu.router, play.router)
+
+    await bot.set_my_commands([
+        BotCommand(command="start", description="Botni ishga tushirish"),
+        BotCommand(command="menu", description="O'yinlar menyusi"),
+        BotCommand(command="top", description="Eng bilimdonlar reytingi"),
+        BotCommand(command="profil", description="Mening natijalarim"),
+        BotCommand(command="help", description="Yordam"),
+    ])
     await dp.start_polling(bot)
 
 
