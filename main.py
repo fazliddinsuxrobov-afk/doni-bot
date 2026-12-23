@@ -33,18 +33,18 @@ dp = Dispatcher()
 
 def play_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎄 O'ynash", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [InlineKeyboardButton(text="🎄 Играть", web_app=WebAppInfo(url=WEBAPP_URL))],
     ])
 
 
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     await message.answer(
-        f"Salom, <b>{escape(message.from_user.full_name)}</b>! 🎄\n\n"
-        "Yangi yil arafasida — <b>Dengiz jangi</b> ⚓️\n"
-        "Qor odam, Qorbobo yoki Qor malikasiga qarshi jang qiling: "
-        "flotingizni joylashtiring va raqib kemalarini birinchi bo'lib cho'ktiring!\n\n"
-        "Boshlash uchun tugmani bosing 👇",
+        f"Привет, <b>{escape(message.from_user.full_name)}</b>! 🎄\n\n"
+        "Новогодний <b>Морской бой</b> ⚓️\n"
+        "Сразись со Снеговиком, Дедом Морозом или Снежной королевой: "
+        "расставь флот и первым потопи корабли соперника!\n\n"
+        "Жми на кнопку, чтобы начать 👇",
         reply_markup=play_kb(),
     )
 
@@ -52,29 +52,29 @@ async def cmd_start(message: Message) -> None:
 @dp.message(Command("help"))
 async def cmd_help(message: Message) -> None:
     await message.answer(
-        "ℹ️ <b>Qanday o'ynaladi?</b>\n\n"
-        "• Maydon 10×10, har tomonda 10 ta kema: 1 ta to'rtlik, 2 ta uchlik, 3 ta ikkilik, 4 ta birlik.\n"
-        "• Kemalar bir-biriga tegib turmaydi — hatto burchagi bilan ham.\n"
-        "• Navbat bilan o'q uzasiz. Tekkizsangiz — yana otasiz.\n"
-        "• Raqib flotini birinchi bo'lib cho'ktirgan g'olib!",
+        "ℹ️ <b>Как играть?</b>\n\n"
+        "• Поле 10×10, у каждого 10 кораблей: один 4-палубный, два 3-палубных, три 2-палубных, четыре 1-палубных.\n"
+        "• Корабли не касаются друг друга — даже углами.\n"
+        "• Ходы по очереди. Попал — стреляешь ещё раз.\n"
+        "• Побеждает тот, кто первым потопит весь флот соперника!",
         reply_markup=play_kb(),
     )
 
 
 @dp.message(F.chat.type == "private")
 async def fallback(message: Message) -> None:
-    await message.answer("O'ynash uchun tugmani bosing 👇", reply_markup=play_kb())
+    await message.answer("Чтобы играть, жми на кнопку 👇", reply_markup=play_kb())
 
 
 async def main() -> None:
     bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     await bot.set_my_commands([
-        BotCommand(command="start", description="O'yinni boshlash"),
-        BotCommand(command="help", description="Qoidalar"),
+        BotCommand(command="start", description="Начать игру"),
+        BotCommand(command="help", description="Правила"),
     ])
-    # кнопка «O'ynash» слева от поля ввода — сразу открывает мини-апп
+    # кнопка «Играть» слева от поля ввода — сразу открывает мини-апп
     await bot.set_chat_menu_button(
-        menu_button=MenuButtonWebApp(text="O'ynash", web_app=WebAppInfo(url=WEBAPP_URL)),
+        menu_button=MenuButtonWebApp(text="Играть", web_app=WebAppInfo(url=WEBAPP_URL)),
     )
     await dp.start_polling(bot)
 

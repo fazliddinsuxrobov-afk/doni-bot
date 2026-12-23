@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#081028">
-<title>Dengiz jangi — Yangi yil</title>
+<title>Морской бой — Новый год</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -569,13 +569,13 @@ const I18N = {
   },
 };
 const OPP = { easy: { em: '☃️', lvl: 1 }, mid: { em: '🎅', lvl: 2 }, hard: { em: '❄️', lvl: 3 } };
-const LETTERS = 'ABCDEFGHIJ';
+const LETTERS = { ru: 'АБВГДЕЖЗИК', uz: 'ABCDEFGHIJ' };
 
 /* =========================================================
    Состояние
    ========================================================= */
 const S = {
-  lang: 'uz', diff: 'mid', sound: true,
+  lang: 'ru', diff: 'mid', sound: true,
   stats: { games: 0, wins: 0, streak: 0, bestStreak: 0, best: 0 },
   screen: 'menu',
   player: null, enemy: null, layout: null,
@@ -584,7 +584,7 @@ const S = {
   marks: { e: {}, p: {} }, shipEls: { e: {}, p: {}, s: {} },
 };
 const t = (k, v) => {
-  let s = (I18N[S.lang] && I18N[S.lang][k]) ?? I18N.uz[k] ?? k;
+  let s = (I18N[S.lang] && I18N[S.lang][k]) ?? I18N.ru[k] ?? k;
   if (v && typeof s === 'string') for (const key in v) s = s.replace('{' + key + '}', v[key]);
   return s;
 };
@@ -819,12 +819,14 @@ const Sound = {
    Отрисовка поля
    ========================================================= */
 function labels(wrap) {
-  if (wrap.querySelector('.lt-top')) return;
-  const top = document.createElement('div'); top.className = 'lt-top';
-  top.innerHTML = [...LETTERS].map(l => `<span>${l}</span>`).join('');
-  const left = document.createElement('div'); left.className = 'lt-left';
-  left.innerHTML = Array.from({ length: N }, (_, k) => `<span>${k + 1}</span>`).join('');
-  wrap.prepend(top, left);
+  let top = wrap.querySelector('.lt-top');
+  if (!top) {
+    top = document.createElement('div'); top.className = 'lt-top';
+    const left = document.createElement('div'); left.className = 'lt-left';
+    left.innerHTML = Array.from({ length: N }, (_, k) => `<span>${k + 1}</span>`).join('');
+    wrap.prepend(top, left);
+  }
+  top.innerHTML = [...(LETTERS[S.lang] || LETTERS.ru)].map(l => `<span>${l}</span>`).join('');
 }
 const area = i => `${Y(i) + 1} / ${X(i) + 1}`;
 function buildCells(el) {
@@ -926,6 +928,7 @@ function tickCountdown() {
 }
 function applyLang() {
   document.documentElement.lang = S.lang;
+  labels($('#setupWrap')); labels($('#enemyWrap'));
   $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   $('#rulesList').innerHTML = t('rules_list').map(r => `<li>${esc(r)}</li>`).join('');
   $('#btnLang').textContent = S.lang === 'uz' ? 'RU' : 'UZ';
@@ -1394,7 +1397,6 @@ async function boot() {
   try {
     const p = JSON.parse(await store.get('sb_prefs') || '{}');
     if (p.lang && I18N[p.lang]) S.lang = p.lang;
-    else if (tgUser && /^ru/.test(tgUser.language_code || '')) S.lang = 'ru';
     if (OPP[p.diff]) S.diff = p.diff;
     if (typeof p.sound === 'boolean') S.sound = p.sound;
   } catch (e) {}
@@ -1405,7 +1407,6 @@ setAppH();
 if (inTG) tg.onEvent('viewportChanged', setAppH);
 addEventListener('resize', () => { setAppH(); drawGarland(); });
 drawGarland();
-labels($('#setupWrap')); labels($('#enemyWrap'));
 applyLang(); renderStats(); renderSound();
 setInterval(tickCountdown, 1000);
 boot();
