@@ -81,6 +81,50 @@ async function announce() {
   if (got) toast(`${got.was ? 'Ты поднялся в рейтинге' : 'Ты в рейтинге'}: ${got.rank}-е место`);
 }
 
+// ---------- ник: один на всю Игротеку, привязан к аккаунту Telegram, пароля нет ----------
+const nickKey = () => `arcade_nick:${tg?.initDataUnsafe?.user?.id || 0}`;
+const keepNick = n => { try { localStorage.setItem(nickKey(), n); } catch (e) { /* приватный режим */ } return n; };
+let nickReady = null;
+// обещание ника: если его ещё нет, просит придумать. Без Telegram и без связи играть не мешает
+export const needNick = () => (nickReady ||= (async () => {
+  if (!tg?.initData) return null;
+  let known = null;
+  try { known = localStorage.getItem(nickKey()); } catch (e) { /* приватный режим */ }
+  if (known) return known;
+  const me = await api('me');
+  if (!me) return null;
+  return me.nick ? keepNick(me.nick) : askNick({ value: me.suggest, must: true });
+})());
+export function askNick({ value = '', must = false } = {}) {
+  return new Promise(res => {
+    const w = document.createElement('div');
+    w.className = 'modal'; w.id = 'nickBox';
+    w.innerHTML = `<div class="modal-card"><h1>${must ? 'Придумай ник' : 'Новый ник'}</h1><p>${must ? 'По нику тебя найдут друзья, его же видно в рейтинге. Пароль не нужен: ник привязан к твоему Telegram.' : 'От 3 до 16 знаков: буквы, цифры и _'}</p>
+      <input class="text" id="nickIn" maxlength="16" placeholder="Твой ник" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(value)}"><div class="err" id="nickErr" role="alert"></div>
+      <div class="stack"><button class="btn btn-primary" id="nickOk">${must ? 'Готово' : 'Сохранить'}</button>${must ? '' : '<button class="btn btn-second small" id="nickNo">Отмена</button>'}</div></div>`;
+    document.body.appendChild(w);
+    const input = w.querySelector('#nickIn'), err = w.querySelector('#nickErr'), okBtn = w.querySelector('#nickOk');
+    const bad = text => { err.textContent = text; sound.play('error'); haptic.note('error'); };
+    const done = v => { w.remove(); res(v); };
+    const save = async () => {
+      const v = input.value.trim();
+      if (okBtn.disabled) return;
+      if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(v)) { bad('Подойдут буквы, цифры и _, от 3 до 16 знаков'); return; }
+      okBtn.disabled = true;
+      const r = await api('nick', { nick: v });
+      okBtn.disabled = false;
+      if (r?.nick) { sound.play('confirm'); haptic.note('success'); done(keepNick(r.nick)); } else bad(r?.error === 'taken' ? 'Этот ник уже занят, попробуй другой' : 'Не получилось сохранить, попробуй ещё раз');
+    };
+    // игра под окном не должна ловить нажатия
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend', 'keydown', 'keyup', 'click']) w.addEventListener(t, e => e.stopPropagation());
+    input.addEventListener('input', () => { err.textContent = ''; });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    okBtn.addEventListener('click', save);
+    w.querySelector('#nickNo')?.addEventListener('click', () => { sound.play('back'); done(null); });
+    input.focus();
+  });
+}
+
 // ---------- навигация и Telegram ----------
 export function toHub() {
   sound.play('back');
@@ -100,6 +144,7 @@ export function initPage({ back = toHub, theme = '#171013' } = {}) {
   } catch (e) { /* старый клиент */ }
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && back) back(); });
+  needNick();
 }
 
 export function confirmBox(text) {

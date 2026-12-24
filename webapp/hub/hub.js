@@ -1,5 +1,5 @@
 // Меню Игротеки: дом, где каждое окно — игра.
-import { $, tg, sound, haptic, snow, initPage, bindSoundButtons, bests, sendScores, plural, art, fmtTime } from '../core/core.js';
+import { $, tg, sound, haptic, snow, initPage, bindSoundButtons, bests, sendScores, needNick, plural, art, fmtTime } from '../core/core.js';
 
 // окна с играми лежат прямо в index.html, чтобы дом рисовался сразу; здесь — рекорд вместо описания
 const BEST = {
@@ -29,8 +29,9 @@ async function showBests() {
 // рекорды — на сервер, в ответ место в общем зачёте
 async function showPlace() {
   const r = await sendScores();
-  if (!r?.rank) return;
-  $('#place').textContent = `Ты на ${r.rank}-м месте, ${plural(r.points, 'очко', 'очка', 'очков')}`;
+  if (!r?.rank && !r?.requests) return;
+  $('#place').textContent = r.requests ? `${plural(r.requests, 'заявка', 'заявки', 'заявок')} в друзья` : `Ты на ${r.rank}-м месте, ${plural(r.points, 'очко', 'очка', 'очков')}`;
+  if (r.requests) $('#sign').href = 'top/?friends=1';
   $('#place').classList.add('on');
 }
 
@@ -46,8 +47,9 @@ bindSoundButtons();
 showBests();
 showPlace();
 snow($('#snow'), 46);
-const name = tg?.initDataUnsafe?.user?.first_name;
-if (name) $('#hello').textContent = `Привет, ${name}!`;
+const hello = name => { if (name) $('#hello').textContent = `Привет, ${name}!`; };
+hello(tg?.initDataUnsafe?.user?.first_name);
+needNick().then(hello);
 countdown();
 setInterval(countdown, 1000);
 

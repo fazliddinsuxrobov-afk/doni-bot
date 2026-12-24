@@ -95,6 +95,8 @@ img { display: block; height: auto; -webkit-user-drag: none; }
 .says { position: fixed; z-index: 30; top: calc(var(--top) + 62px); right: max(14px, calc(50% - 246px)); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 290px; padding: 10px; border-radius: 16px; background: var(--wood); border: 1px solid var(--line); box-shadow: 0 18px 44px rgba(0, 0, 0, .6); animation: pop .2s ease; }
 .says button { min-height: 44px; padding: 0 8px; border-radius: 11px; background: var(--wood2); font-weight: 600; font-size: 15px; }
 
+.err { min-height: 22px; margin: 8px 0 12px; color: var(--bad); font-size: 15px; line-height: 1.4; text-wrap: balance; }
+
 /* окно результата */
 .modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6, 4, 6, .78); animation: fade .25s ease; }
 .modal-card { position: relative; width: 100%; max-width: 360px; padding: 22px 20px 22px; border-radius: 20px; text-align: center;

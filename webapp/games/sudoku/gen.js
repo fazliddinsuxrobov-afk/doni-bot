@@ -38,6 +38,46 @@ export function countSolutions(grid, limit = 2) {
   return count;
 }
 
+// строки, столбцы и квадраты по девять клеток
+const UNITS = [...Array(9).keys()].flatMap(k => [
+  [...Array(9).keys()].map(i => k * 9 + i),
+  [...Array(9).keys()].map(i => i * 9 + k),
+  [...Array(9).keys()].map(i => (((k / 3) | 0) * 3 + ((i / 3) | 0)) * 9 + (k % 3) * 3 + (i % 3)),
+]);
+const PEERS = [...Array(81).keys()].map(i => [...new Set(UNITS.filter(u => u.includes(i)).flat())].filter(j => j !== i));
+const bits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+
+// решается ли без угадывания. simple — хватает простых приёмов: в клетку подходит одна цифра
+// или у цифры одно место; иначе можно ещё пары и цифры, запертые на пересечении
+export function solvable(puzzle, simple) {
+  const m = new Array(81).fill(0x3fe), done = new Array(81).fill(false);
+  let left = 81;
+  const set = (i, b) => { m[i] = b; done[i] = true; left--; for (const j of PEERS[i]) if (!done[j]) m[j] &= ~b; };
+  const cut = (i, b) => { if (done[i] || !(m[i] & b)) return false; m[i] &= ~b; return true; };
+  puzzle.forEach((v, i) => { if (v) set(i, 1 << v); });
+  for (let go = true; go && left;) {
+    go = false;
+    for (let i = 0; i < 81; i++) if (!done[i] && bits(m[i]) === 1) { set(i, m[i]); go = true; }
+    for (const u of UNITS) for (let b = 2; b < 1024; b <<= 1) {
+      const at = u.filter(i => m[i] & b);
+      if (at.length === 1 && !done[at[0]]) { set(at[0], b); go = true; }
+    }
+    if (go || simple) continue;
+    for (const u of UNITS) {
+      for (let b = 2; b < 1024; b <<= 1) { // цифра в пределах двух групп сразу
+        const at = u.filter(i => m[i] & b);
+        if (at.length < 2 || at.length > 3) continue;
+        for (const w of UNITS) if (w !== u && at.every(i => w.includes(i))) for (const i of w) if (!at.includes(i) && cut(i, b)) go = true;
+      }
+      for (const i of u) if (!done[i] && bits(m[i]) === 2) { // пара клеток с одинаковыми двумя цифрами
+        const two = u.filter(j => m[j] === m[i]);
+        if (two.length === 2) for (const j of u) if (!two.includes(j) && cut(j, m[i])) go = true;
+      }
+    }
+  }
+  return !left;
+}
+
 function fullGrid() {
   const g = new Array(81).fill(0);
   const ok = (i, v) => {
@@ -60,8 +100,8 @@ export const CLUES = { e: 40, m: 32, h: 26 };
 
 export function generate(level = 'm') {
   const target = CLUES[level] ?? 32;
-  let bestPuzzle = null, bestSolution = null, bestClues = 99;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let best = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
     const solution = fullGrid();
     const puzzle = solution.slice();
     let clues = 81;
@@ -72,8 +112,9 @@ export function generate(level = 'm') {
       puzzle[i] = 0;
       if (countSolutions(puzzle, 2) !== 1) puzzle[i] = v; else clues--;
     }
-    if (clues < bestClues) { bestPuzzle = puzzle; bestSolution = solution; bestClues = clues; }
-    if (clues <= target) break;
+    const fair = solvable(puzzle, level !== 'h'), rank = (fair ? 0 : 100) + clues; // угадывать не должно быть нужно
+    if (!best || rank < best.rank) best = { rank, puzzle, solution };
+    if (fair && clues <= target) break;
   }
-  return { puzzle: bestPuzzle, solution: bestSolution };
+  return { puzzle: best.puzzle, solution: best.solution };
 }

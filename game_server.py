@@ -15,6 +15,7 @@ import re
 import secrets
 import sqlite3
 import time
+from html import escape
 from pathlib import Path
 from typing import Awaitable, Callable
 from urllib.parse import parse_qsl
@@ -29,6 +30,7 @@ log = logging.getLogger("game")
 N = 10
 FLEET = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1]
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # без похожих O/0, I/1
+MAX_ASKS = 50  # заявок в друзья без ответа от одного игрока
 NICK_RE = re.compile(r"^[A-Za-zА-Яа-яЁё0-9_]{3,16}$")
 EMOTES = {"😂", "🔥", "😱", "👏", "😎", "🎄", "💪", "😭", "🤝", "🎯"}
 OFFLINE_FORFEIT = 90  # сек без связи во время игры → соперник побеждает
@@ -172,6 +174,10 @@ CREATE TABLE IF NOT EXISTS friends (
     PRIMARY KEY (a, b)
 );
 CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
+CREATE TABLE IF NOT EXISTS friend_links ( -- личная ссылка «добавить в друзья»: t.me/<бот>?start=f_КОД
+    uid     INTEGER PRIMARY KEY,
+    code    TEXT NOT NULL UNIQUE
+);
 """
 
 
@@ -281,6 +287,34 @@ class DB:
         self.c.execute("DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", (me, other, other, me))
         self.c.commit()
 
+    def befriend(self, me: int, other: int) -> bool:
+        """Дружба сразу, без заявки. False — уже были друзьями."""
+        if self.relation(me, other) == "friend":
+            return False
+        self.c.execute("DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", (me, other, other, me))
+        self.c.execute("INSERT INTO friends (a, b, status, created) VALUES (?, ?, 'ok', ?)", (me, other, int(time.time())))
+        self.c.commit()
+        return True
+
+    def friend_code(self, uid: int) -> str:
+        row = self.c.execute("SELECT code FROM friend_links WHERE uid = ?", (uid,)).fetchone()
+        if row:
+            return row["code"]
+        code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(10))
+        self.c.execute("INSERT INTO friend_links VALUES (?, ?)", (uid, code))
+        self.c.commit()
+        return code
+
+    def code_owner(self, code: str) -> int | None:
+        row = self.c.execute("SELECT uid FROM friend_links WHERE code = ?", (code,)).fetchone()
+        return row["uid"] if row else None
+
+    def unfriend(self, me: int, other: int) -> None:
+        """Убрать друга или заявку. После друга старая ссылка гаснет, чтобы он не вернулся по ней сам."""
+        if self.relation(me, other) == "friend":
+            self.c.execute("DELETE FROM friend_links WHERE uid = ?", (me,))
+        self.drop(me, other)
+
     def record(self, winner: int, loser: int) -> None:
         self.c.execute("UPDATE users SET wins = wins + 1 WHERE id = ?", (winner,))
         self.c.execute("UPDATE users SET losses = losses + 1 WHERE id = ?", (loser,))
@@ -307,6 +341,13 @@ class DB:
 
 def profile(row: sqlite3.Row) -> dict:
     return {"id": row["id"], "nick": row["nick"], "name": row["name"], "wins": row["wins"], "losses": row["losses"]}
+
+
+FRIENDS_PAGE = {"page": "top/", "friends": "1"}  # куда ведёт кнопка в сообщении бота
+
+
+def brief(row: sqlite3.Row) -> dict:
+    return {"id": row["id"], "name": row["nick"]}
 
 
 def tg_name(user: dict) -> str:
@@ -444,7 +485,7 @@ class GameServer:
     # ----- рейтинг -----
 
     async def api(self, request: web.Request) -> web.Response:
-        """POST /api/scores, /api/top, /api/nick. В каждом запросе есть init — подпись Telegram."""
+        """POST /api/scores, /api/top, /api/me, /api/nick, /api/search, /api/friend. В каждом запросе есть init — подпись Telegram."""
         if (request.content_length or 0) > 16 * 1024:
             raise web.HTTPRequestEntityTooLarge(max_size=16 * 1024, actual_size=request.content_length)
         try:
@@ -458,7 +499,9 @@ class GameServer:
             return web.json_response({"error": "auth"}, status=401)
         uid = int(user["id"])
         self.db.touch(uid, tg_name(user))
-        fn = {"scores": self.api_scores, "top": self.api_top, "nick": self.api_nick}.get(request.match_info["name"])
+        if request.match_info["name"] == "me":
+            return web.json_response({"nick": self.nick(uid), "suggest": self.suggest(user)})
+        fn = {"scores": self.api_scores, "top": self.api_top, "nick": self.api_nick, "search": self.api_search, "friend": self.api_friend}.get(request.match_info["name"])
         if not fn:
             raise web.HTTPNotFound()
         return web.json_response(await fn(uid, m))
@@ -467,7 +510,7 @@ class GameServer:
         bests = m.get("bests")
         better = self.ratings.submit(uid, bests) if isinstance(bests, dict) and len(bests) <= 200 else {}
         rank, points = place_of(self.ratings.overall(), uid)
-        return {"better": better, "rank": rank, "points": points}
+        return {"better": better, "rank": rank, "points": points, "requests": len(self.db.incoming(uid))}
 
     async def api_top(self, uid: int, m: dict) -> dict:
         circle = {uid, *self.db.friend_ids(uid)} if m.get("friends") else None
@@ -483,7 +526,58 @@ class GameServer:
             games.append({"id": gid, "key": key, "rank": place_of(rows, uid)[0], "lead": lead})
         me = self.db.user(uid)
         return {"top": self.board_msg("all", r.overall(circle), uid), "games": games, "nick": me["nick"], "name": me["name"],
-                "friends": len(circle) - 1 if circle else None, "link": f"https://t.me/{self.bot_username}" if self.bot_username else None}
+                "friends": self.circle(uid) if circle else None, "link": self.friend_link(uid),
+                "incoming": [brief(r) for r in self.db.incoming(uid)], "outgoing": [brief(r) for r in self.db.outgoing(uid)]}
+
+    def circle(self, uid: int) -> list[dict]:
+        ids = self.db.friend_ids(uid)
+        names = self.names(ids)
+        return sorted(({"id": i, "name": names[i]} for i in ids), key=lambda f: f["name"].lower())
+
+    def suggest(self, user: dict) -> str:
+        """Свободный ник для начала: логин или имя из Telegram."""
+        for v in (user.get("username"), re.sub(r"\W", "", str(user.get("first_name") or ""))):
+            v = str(v or "")[:16]
+            if NICK_RE.match(v) and self.db.nick_owner(v) is None:
+                return v
+        return ""
+
+    async def api_search(self, uid: int, m: dict) -> dict:
+        q = str(m.get("q") or "").strip().lstrip("@")
+        rows = self.db.search(q, uid) if 1 <= len(q) <= 16 else []
+        return {"items": [{**brief(r), "rel": self.db.relation(uid, r["id"])} for r in rows]}
+
+    async def api_friend(self, uid: int, m: dict) -> dict:
+        """act: add — заявка, accept — принять, drop — отклонить, отменить или убрать из друзей."""
+        other = self.db.user(m["id"]) if type(m.get("id")) is int else None
+        if not other or other["id"] == uid or not self.nick(uid):
+            return {"result": "error"}
+        act = m.get("act")
+        if act == "add":
+            return {"result": await self.ask_friend(uid, other["id"])}
+        if act == "accept":
+            return {"result": "accepted" if await self.accept_friend(uid, other["id"]) else "error"}
+        if act == "drop":
+            await self.drop_friend(uid, other["id"])
+            return {"result": "dropped"}
+        return {"result": "error"}
+
+    def friend_link(self, uid: int) -> str | None:
+        return f"https://t.me/{self.bot_username}?start=f_{self.db.friend_code(uid)}" if self.bot_username else None
+
+    async def join_friend(self, code: str, user: dict) -> tuple[str, str]:
+        """Для бота: человек открыл ссылку друга. Возвращает (ok | already | self | gone, имя друга)."""
+        uid, owner = int(user["id"]), self.db.code_owner(code)
+        self.db.touch(uid, tg_name(user))
+        if owner is None:
+            return "gone", ""
+        if owner == uid:
+            return "self", ""
+        names = self.names([owner, uid])
+        if not self.db.befriend(owner, uid):
+            return "already", names[owner]
+        await self.new_friend(owner, uid)
+        return "ok", names[owner]
 
     def board_msg(self, key: str, rows: list[tuple[int, int]], uid: int) -> dict:
         rank, value = place_of(rows, uid)
@@ -641,6 +735,7 @@ class GameServer:
             return "taken"
         await self.send_user(uid, {"t": "profile", "me": profile(self.db.user(uid))})
         await self.push_friends(uid)
+        await self.presence_changed(uid)
         return None
 
     # ----- друзья -----
@@ -696,31 +791,55 @@ class GameServer:
         other = self.target(raw)
         if not other or other["id"] == conn.uid:
             return
-        me = self.nick(conn.uid)
-        result = self.db.request(conn.uid, other["id"])
-        if result == "sent":
-            await self.send_user(other["id"], {"t": "toast", "kind": "friend_request", "nick": me})
-            if not self.online.get(other["id"]):
-                await self.tg_notify(other["id"], f"🤝 <b>{me}</b> хочет добавить тебя в друзья в «Морском бое»!", "👥 Открыть игру")
-        elif result == "accepted":
-            await self.send_user(other["id"], {"t": "toast", "kind": "friend_accepted", "nick": me})
-        await conn.send({"t": "toast", "kind": f"add_{result}", "nick": other["nick"]})
-        await self.push_friends(conn.uid)
-        await self.push_friends(other["id"])
+        result = await self.ask_friend(conn.uid, other["id"])
+        if result != "limit":
+            await conn.send({"t": "toast", "kind": f"add_{result}", "nick": other["nick"]})
 
     async def on_friend_accept(self, conn: Conn, raw) -> None:
         other = self.target(raw)
-        if other and self.db.accept(conn.uid, other["id"]):
-            await self.send_user(other["id"], {"t": "toast", "kind": "friend_accepted", "nick": self.nick(conn.uid)})
-            await self.push_friends(conn.uid)
-            await self.push_friends(other["id"])
+        if other:
+            await self.accept_friend(conn.uid, other["id"])
 
     async def on_friend_drop(self, conn: Conn, raw) -> None:
         other = self.target(raw)
         if other:
-            self.db.drop(conn.uid, other["id"])
-            await self.push_friends(conn.uid)
-            await self.push_friends(other["id"])
+            await self.drop_friend(conn.uid, other["id"])
+
+    async def ask_friend(self, uid: int, other: int) -> str:
+        """Заявка в друзья: sent | already | accepted (была встречная) | friends | limit."""
+        if self.db.relation(uid, other) == "none" and len(self.db.outgoing(uid)) >= MAX_ASKS:
+            return "limit"
+        result = self.db.request(uid, other)
+        if result == "accepted":
+            await self.new_friend(other, uid)
+        elif result == "sent":
+            me = self.names([uid])[uid]
+            await self.send_user(other, {"t": "toast", "kind": "friend_request", "nick": me})
+            if not self.online.get(other):
+                await self.tg_notify(other, f"🤝 <b>{escape(me)}</b> хочет добавить тебя в друзья!", "👥 Ответить", FRIENDS_PAGE)
+            await self.push_friends(uid)
+            await self.push_friends(other)
+        return result
+
+    async def accept_friend(self, uid: int, other: int) -> bool:
+        ok = self.db.accept(uid, other)
+        if ok:
+            await self.new_friend(other, uid)
+        return ok
+
+    async def drop_friend(self, uid: int, other: int) -> None:
+        self.db.unfriend(uid, other)
+        await self.push_friends(uid)
+        await self.push_friends(other)
+
+    async def new_friend(self, uid: int, who: int) -> None:
+        """who теперь в друзьях у uid: говорим об этом uid и обновляем списки у обоих."""
+        name = self.names([who])[who]
+        await self.send_user(uid, {"t": "toast", "kind": "friend_accepted", "nick": name})
+        if not self.online.get(uid):
+            await self.tg_notify(uid, f"🤝 <b>{escape(name)}</b> теперь у тебя в друзьях!", "🏆 Открыть рейтинг", FRIENDS_PAGE)
+        await self.push_friends(uid)
+        await self.push_friends(who)
 
     async def on_top(self, conn: Conn) -> None:
         await conn.send({

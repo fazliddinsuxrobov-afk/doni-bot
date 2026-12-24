@@ -41,17 +41,22 @@
 .g { transition: background .15s; } .g:active { background: rgba(255, 220, 170, .06); }
 .g img { width: 54px; margin: -2px 0; }
 .g .v { min-width: 52px; text-align: right; } .g .v.on { color: var(--lamp); } .g .v.no { color: var(--muted); font-weight: 500; }
+#find { margin-bottom: 14px; } #find .rows { margin: 10px 0 0; } #find .hint { margin: 12px 0 2px; }
+.asks { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 21px; margin-left: 7px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff3e2; font-size: 13px; font-weight: 700; }
+.mini { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--lamp); color: #2a1407; font-weight: 700; font-size: 15px; } .mini:active { transform: translateY(1px); } .mini:disabled { opacity: .5; }
+.v.no { color: var(--muted); font-weight: 500; font-size: 15px; }
+.f .x { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; }
 .you { display: flex; align-items: center; gap: 10px; margin: 0 2px 16px; font-size: 15px; color: var(--muted); } .you span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .you b { color: var(--text); }
 .you button { flex: none; min-height: 44px; padding: 0 4px; color: var(--lamp); font-weight: 600; font-size: 15px; }
 .empty { padding: 26px 10px; text-align: center; } .empty img { width: 104px; margin: 0 auto 8px; } .empty b { display: block; font: 400 20px/1.25 var(--display); } .empty p { margin: 6px auto 0; max-width: 310px; color: var(--muted); font-size: 16px; line-height: 1.4; text-wrap: balance; } .empty .btn { margin-top: 18px; }
-.err { min-height: 22px; margin: 8px 0 12px; color: var(--bad); font-size: 15px; }
 #app.wait { opacity: .5; transition: opacity .2s .25s; }
 </style>
 </head>
 <body>
 <div class="page">
   <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Рейтинг</h1></div>
-  <div class="seg" id="who"><button data-f="" class="on">Все игроки</button><button data-f="1">Друзья</button></div>
+  <div class="seg" id="who"><button data-f="" class="on">Все игроки</button><button data-f="1">Друзья<span class="asks" id="asks" hidden></span></button></div>
+  <div id="find" hidden><input class="text" id="q" maxlength="17" placeholder="Найти друга по нику" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div id="found"></div></div>
   <div class="seg" id="tabs" hidden></div>
   <div id="app" style="display:contents"></div>
 </div>

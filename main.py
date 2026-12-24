@@ -39,11 +39,13 @@ dp = Dispatcher()
 game = GameServer(TOKEN, Path(__file__).parent / "game.db")
 
 
-def app_url(**params: str) -> str:
-    """WEBAPP_URL с параметрами, например ?room=ABC123."""
-    if not params:
+def app_url(page: str = "", **params: str) -> str:
+    """WEBAPP_URL с параметрами, например ?room=ABC123. page — страница внутри, например top/."""
+    if not params and not page:
         return WEBAPP_URL
     parts = urlsplit(WEBAPP_URL)
+    if page:
+        parts = parts._replace(path=parts.path.rstrip("/") + "/" + page)
     query = "&".join(filter(None, [parts.query, urlencode(params)]))
     return urlunsplit(parts._replace(query=query))
 
@@ -71,6 +73,23 @@ async def cmd_start_invite(message: Message, command: CommandObject) -> None:
         "Жми на кнопку — и сразу попадёшь в игру 👇",
         reply_markup=play_kb("⚔️ Принять вызов", room=code),
     )
+
+
+@dp.message(CommandStart(deep_link=True, magic=F.args.regexp(r"^f_[A-Za-z0-9]{10}$")))
+async def cmd_start_friend(message: Message, command: CommandObject) -> None:
+    """Личная ссылка «добавить в друзья»: t.me/<бот>?start=f_КОД."""
+    me = message.from_user
+    status, owner = await game.join_friend(command.args[2:].upper(), {"id": me.id, "first_name": me.first_name, "username": me.username})
+    text = {
+        "ok": f"🤝 Вы с <b>{escape(owner)}</b> теперь друзья!\n\nСравнивайте рекорды в рейтинге и зовите друг друга в игры 👇",
+        "already": f"Вы с <b>{escape(owner)}</b> уже друзья 🤝",
+        "self": "Это твоя собственная ссылка. Отправь её другу: он откроет, и вы сразу окажетесь в друзьях.",
+        "gone": "Эта ссылка больше не работает. Попроси друга прислать новую 👇",
+    }[status]
+    rows = play_kb().inline_keyboard
+    if status != "gone":
+        rows = play_kb("🏆 Открыть рейтинг", page="top/", friends="1").inline_keyboard + rows
+    await message.answer(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
 
 PARTY = {"soccer": ("футбол 1 на 1", "Выйти на поле"), "drawduel": ("«Рисуй и угадывай»", "Рисовать"),

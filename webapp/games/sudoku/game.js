@@ -70,10 +70,16 @@ function render() {
   $$('#levels button').forEach(b => b.classList.toggle('on', b.dataset.l === S.level));
 }
 
-function pushHist(i) { S.hist.push({ i, v: S.cur[i], n: S.notes[i].slice() }); }
+// near — заметки соседей, которые сотрёт эта цифра: «Отмена» вернёт и их
+function pushHist(i, digit = 0) {
+  const near = digit ? [...peers(i)].filter(j => S.notes[j].includes(digit)).map(j => [j, S.notes[j].slice()]) : [];
+  S.hist.push({ i, v: S.cur[i], n: S.notes[i].slice(), near });
+}
 
 function input(n) {
-  if (!S || S.done || sel < 0 || S.puzzle[sel]) return;
+  if (!S || S.done) return;
+  if (sel < 0) { toast('Сначала выбери клетку'); return; }
+  if (S.puzzle[sel]) return;
   if (S.cur[sel] && S.cur[sel] === S.solution[sel]) return;
   if (notesMode) {
     if (S.cur[sel]) return;
@@ -85,7 +91,8 @@ function input(n) {
     render(); save();
     return;
   }
-  pushHist(sel);
+  if (S.cur[sel] === n) return; // та же неверная цифра: вторую ошибку не считаем
+  pushHist(sel, n === S.solution[sel] ? n : 0);
   S.cur[sel] = n;
   S.notes[sel] = [];
   if (n !== S.solution[sel]) {
@@ -137,6 +144,7 @@ function undo() {
   const h = S?.hist.pop();
   if (!h || S.done) return;
   S.cur[h.i] = h.v; S.notes[h.i] = h.n;
+  for (const [j, n] of h.near || []) S.notes[j] = n;
   sel = h.i;
   sound.play('back');
   render(); save();
@@ -153,7 +161,7 @@ function hint() {
   }
   S.hints--;
   sel = i;
-  pushHist(i);
+  pushHist(i, S.solution[i]);
   S.cur[i] = S.solution[i];
   S.notes[i] = [];
   peers(i).forEach(j => { S.notes[j] = S.notes[j].filter(x => x !== S.solution[i]); });

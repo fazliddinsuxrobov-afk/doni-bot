@@ -1,5 +1,5 @@
 // Рейтинг: общий зачёт и таблица каждой игры. Всё считает сервер, /api/top.
-import { $, tg, tgv, sound, haptic, img, esc, plural, fmtTime, initPage, toHub, api, sendScores } from '../core/core.js';
+import { $, tg, tgv, sound, haptic, img, icon, esc, plural, fmtTime, initPage, toHub, api, sendScores, needNick, askNick, confirmBox, toast } from '../core/core.js';
 
 const num = n => n.toLocaleString('ru-RU');
 const many = (a, b, c) => n => plural(n, a, b, c).replace(/^\d+/, num(n));
@@ -27,7 +27,7 @@ const FACES = ['snowman', 'kid', 'tree', 'gift', 'bell', 'star', 'hat', 'mitten'
 const face = name => FACES[[...name].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 7) % FACES.length];
 const points = many('очко', 'очка', 'очков');
 const app = $('#app');
-let friends = false, game = null, tab = null, token = 0, last = null;
+let friends = new URLSearchParams(location.search).get('friends') === '1', game = null, tab = null, token = 0, last = null;
 
 // ---------- таблица: пьедестал, строки, моё место внизу ----------
 const row = (n, r, fmt, cls = '') => `<div class="r${r.me ? ' me' : ''} ${cls}"><span class="n">${n}</span>${img(face(r.name))}<span class="t"><b>${esc(r.me ? `${r.name} (ты)` : r.name)}</b></span><span class="v">${fmt(r.value)}</span></div>`;
@@ -43,11 +43,14 @@ const empty = (pic, title, text, btn = '') => `<div class="empty">${img(pic)}<b>
 
 // ---------- экраны ----------
 function overview(d) {
-  const t = d.top, alone = friends && !d.friends;
-  return `<div class="you"><span>Тебя видят как <b>${esc(d.nick || d.name || 'Игрок')}</b></span><button id="nick">Сменить имя</button></div>
-    ${alone ? empty('mitten', 'Здесь будут друзья', 'Добавь их по нику в «Морском бое», в разделе «Онлайн», и сравнивайте результаты.', `<button class="btn btn-primary" data-go="battleship">Добавить друзей</button>${d.link ? '<button class="btn btn-second" id="share">Позвать в Игротеку</button>' : ''}`)
+  const t = d.top, alone = friends && !d.friends.length;
+  return `<div class="you"><span>Тебя видят как <b>${esc(d.nick || d.name || 'Игрок')}</b></span><button id="nick">Сменить ник</button></div>
+    ${friends ? block('Заявки в друзья', d.incoming.map(f => person(f, mini('accept', f.id, 'Принять') + cross(f.id, 'Отклонить')))) : ''}
+    ${alone ? empty('mitten', 'Здесь будут друзья', 'Найди друга по нику или отправь ему ссылку: он откроет её в Telegram, и вы сразу в друзьях.', '<button class="btn btn-primary" id="share">Отправить ссылку</button>')
     : t.items.length ? table(t, points, 10, 'own') + '<p class="hint" style="margin:0 0 6px">За первое место в игре дают 25 очков, за второе 18, за третье 15 и так до десятого.</p>'
     : empty('cup', 'Таблица пока пустая', 'Поставь рекорд в любой игре, и первое место твоё.')}
+    ${friends ? block('Мои друзья', d.friends.map(f => person(f, cross(f.id, 'Убрать из друзей')))) + block('Ждут ответа', d.outgoing.map(f => person(f, cross(f.id, 'Отменить заявку')))) : ''}
+    ${friends && !alone ? '<button class="btn btn-second" id="share">Отправить ссылку другу</button>' : ''}
     ${alone ? '' : `<h2 class="label">По играм</h2><div class="rows">${d.games.filter(g => GAMES[g.id]).map(g => {
       const [name, boards] = GAMES[g.id], fmt = boards[g.key]?.[1] || num, lead = g.lead;
       return `<button class="r g" data-id="${g.id}">${img(`win-${g.id}`)}<span class="t"><b>${name}</b><small>${lead ? `${lead.me ? 'Лидер — ты' : esc(lead.name)}: ${fmt(lead.value)}` : 'Ещё никто не играл'}</small></span><span class="v ${g.rank ? 'on' : 'no'}">${g.rank ? `${g.rank}-е` : '—'}</span></button>`;
@@ -66,10 +69,14 @@ function tabs() {
 }
 
 let data = null;
-function draw() { app.innerHTML = game ? single(data) : overview(data); tabs(); }
+function draw() {
+  app.innerHTML = game ? single(data) : overview(data); tabs();
+  if (!game) { $('#asks').hidden = !data.incoming.length; $('#asks').textContent = data.incoming.length; }
+}
 async function load() {
   const my = ++token;
   $('#title').textContent = game ? GAMES[game][0] : 'Рейтинг';
+  $('#find').hidden = !friends || !!game || !tg?.initData;
   tabs(); app.classList.add('wait');
   const d = await api('top', { friends, game });
   if (my !== token) return;
@@ -86,24 +93,31 @@ async function load() {
 }
 function open(id, key) { game = id; tab = key || null; if (id && !tab) tab = Object.keys(GAMES[id][1])[0]; app.innerHTML = ''; scrollTo(0, 0); load(); }
 
-// ---------- смена имени ----------
-function rename() {
-  const w = document.createElement('div');
-  w.className = 'modal'; w.id = 'nickBox';
-  w.innerHTML = `<div class="modal-card"><h1>Как тебя называть?</h1><p>От 3 до 16 знаков: буквы, цифры и подчёркивание.</p>
-    <input class="text" id="nickIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(data.nick || '')}"><div class="err" id="nickErr"></div>
-    <div class="stack"><button class="btn btn-primary" id="nickOk">Сохранить</button><button class="btn btn-second small" id="nickNo">Отмена</button></div></div>`;
-  document.body.appendChild(w);
-  const input = $('#nickIn'), save = async () => {
-    const v = input.value.trim();
-    if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(v)) { $('#nickErr').textContent = 'Подойдут только буквы, цифры и _, от 3 до 16 знаков'; sound.play('error'); return; }
-    $('#nickOk').disabled = true; const r = await api('nick', { nick: v });
-    if (!w.isConnected) return; $('#nickOk').disabled = false;
-    if (r?.nick) { sound.play('confirm'); w.remove(); load(); } else { $('#nickErr').textContent = r?.error === 'taken' ? 'Это имя уже занято' : 'Не получилось сохранить, попробуй ещё раз'; sound.play('error'); }
-  };
-  input.focus();
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
-  w.addEventListener('click', e => { if (e.target.id === 'nickOk') save(); else if (e.target.id === 'nickNo' || e.target === w) { sound.play('back'); w.remove(); } });
+// ---------- друзья: поиск по нику, заявки ----------
+const REL = { none: ['add', 'Добавить'], in: ['accept', 'Принять'], out: [null, 'Заявка отправлена'], friend: [null, 'В друзьях'] };
+let query = '', hunt = 0;
+const person = (f, right) => `<div class="r f">${img(face(f.name))}<span class="t"><b>${esc(f.name)}</b></span>${right}</div>`;
+const mini = (act, id, text) => `<button class="mini" data-act="${act}" data-uid="${id}">${text}</button>`;
+const cross = (id, label) => `<button class="x" data-act="drop" data-uid="${id}" aria-label="${label}">${icon('close')}</button>`;
+const block = (title, list) => (list.length ? `<h2 class="label">${title}</h2><div class="rows">${list.join('')}</div>` : '');
+async function search() {
+  const q = query, my = ++hunt;
+  if (!q) { $('#found').innerHTML = ''; return; }
+  const r = await api('search', { q });
+  if (my !== hunt) return;
+  $('#found').innerHTML = !r ? '<p class="hint">Не удалось найти, проверь интернет</p>' : r.items.length
+    ? `<div class="rows">${r.items.map(u => { const [act, text] = REL[u.rel]; return person(u, act ? mini(act, u.id, text) : `<span class="v no">${text}</span>`); }).join('')}</div>`
+    : '<p class="hint">Никого не нашли. Проверь ник или отправь другу ссылку.</p>';
+}
+async function friend(act, id, b) {
+  const f = [...data.friends || [], ...data.outgoing].find(x => x.id === id);
+  if (act === 'drop' && data.friends?.includes(f) && !(await confirmBox(`Убрать ${f.name} из друзей?`))) return;
+  b.disabled = true;
+  const r = await api('friend', { act, id });
+  const text = { sent: 'Заявка отправлена', accepted: 'Теперь вы друзья', friends: 'Вы уже друзья', already: 'Заявка уже отправлена', limit: 'Слишком много заявок без ответа', dropped: '' }[r?.result];
+  if (text == null) { b.disabled = false; toast('Не получилось, попробуй ещё раз'); return; }
+  if (text) { toast(text); haptic.note('success'); }
+  search(); load();
 }
 
 // ---------- нажатия ----------
@@ -114,9 +128,14 @@ app.addEventListener('click', e => {
   if (b.dataset.go) { sound.play('confirm'); location.href = `../games/${b.dataset.go}/`; return; }
   sound.play('click');
   if (b.dataset.id) { const g = data.games.find(x => x.id === b.dataset.id); open(b.dataset.id, g?.key); }
-  else if (b.id === 'nick') rename();
+  else if (b.id === 'nick') askNick({ value: data.nick || '' }).then(v => v && load());
   else if (b.id === 'retry') load();
-  else if (b.id === 'share') { const u = `https://t.me/share/url?url=${encodeURIComponent(data.link)}&text=${encodeURIComponent('Заходи в Игротеку, посмотрим, кто кого обыграет')}`; if (tgv('6.1')) tg.openTelegramLink(u); else window.open(u); }
+  else if (b.dataset.act) friend(b.dataset.act, +b.dataset.uid, b);
+  else if (b.id === 'share') {
+    if (!data.link) { toast('Ссылка пока не готова, попробуй позже'); return; }
+    const u = `https://t.me/share/url?url=${encodeURIComponent(data.link)}&text=${encodeURIComponent('Добавляйся в друзья в Игротеке, посмотрим, кто кого обыграет')}`;
+    if (tgv('6.1')) tg.openTelegramLink(u); else window.open(u);
+  }
 });
 $('#who').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -127,12 +146,19 @@ $('#who').addEventListener('click', e => {
 });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === tab || !data?.boards) return; tab = b.dataset.k; sound.play('toggle'); haptic.tap(); draw(); });
 
+$('#found').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sound.play('click'); friend(b.dataset.act, +b.dataset.uid, b); } });
+let typing = 0;
+$('#q').addEventListener('input', e => { query = e.target.value.trim(); clearTimeout(typing); typing = setTimeout(search, 300); });
+
 function back() {
-  if ($('#nickBox')) { $('#nickBox').remove(); return; }
+  if ($('#nickNo')) { $('#nickNo').click(); return; }
   if (!game) return toHub();
   sound.play('back'); open(null);
 }
 $('#btnBack').addEventListener('click', back);
 initPage({ back });
-sendScores().then(load); // сначала свежие рекорды, потом таблица
+$('#who').querySelectorAll('button').forEach(x => x.classList.toggle('on', !!x.dataset.f === friends));
+// вернулся в игру после отправки ссылки: друг мог уже согласиться
+document.addEventListener('visibilitychange', () => { if (!document.hidden && friends && !game && data && !$('#nickBox')) load(); });
+needNick().then(sendScores).then(load); // сначала ник и свежие рекорды, потом таблица
 window.__top = { open, GAMES, get data() { return data; } };

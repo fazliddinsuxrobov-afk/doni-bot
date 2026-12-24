@@ -1,5 +1,5 @@
 // Онлайн-комнаты (party.py): связь с сервером и экран «позови друга / случайный соперник / код».
-import { $, tg, sound, haptic, esc, img, icon, toast } from './core.js';
+import { $, tg, sound, haptic, esc, img, icon, toast, needNick } from './core.js';
 
 const KEY = 'party_room', FRESH = 90_000;
 const saved = game => { try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); return r && r.game === game && Date.now() - r.at < FRESH ? r : null; } catch (e) { return null; } };
@@ -37,7 +37,7 @@ export class Party {
   close() { this.want = false; clearTimeout(this.timer); this.open = false; this.queue = []; this.ws?.close(); this.ws = null; }
   // приглашение в адресе или недоигранная комната: вернёт true, если есть куда идти
   enter() {
-    const code = new URLSearchParams(location.search).get('party'); if (code) { history.replaceState(null, '', location.pathname + location.hash); this.send({ t: 'p_join', code, game: this.game }); return true; }
+    const code = new URLSearchParams(location.search).get('party'); if (code) { history.replaceState(null, '', location.pathname + location.hash); needNick().then(() => this.send({ t: 'p_join', code, game: this.game })); return true; } // новичок сначала придумывает ник: матч на двоих начинается сразу
     const r = saved(this.game); if (r) { this.back = r; this.connect(); return true; } return false;
   }
   leave() { if (this.room) this.send({ t: 'p_leave' }); this.room = null; keep(null); }
