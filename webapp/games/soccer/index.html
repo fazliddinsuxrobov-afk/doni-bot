@@ -11,8 +11,11 @@
 <link rel="modulepreload" href="../../core/core.js">
 <link rel="modulepreload" href="../../core/audio.js">
 <link rel="modulepreload" href="../../core/art.js">
+<link rel="modulepreload" href="../../core/party.js">
+<link rel="modulepreload" href="../../core/direct.js">
 <link rel="modulepreload" href="game.js">
 <style>
+#lag::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--c); } #lag { height: 44px; } #lag.fast { --c: #59b98a; } #lag.mid { --c: #f5ab45; } #lag.slow { --c: #e8483f; }
 .heroes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .heroes button { padding: 8px 2px 9px; border-radius: 14px; background: var(--wood); border: 1px solid var(--line); font-weight: 600; font-size: 14px; }
 .heroes button.on { border-color: var(--lamp); background: var(--wood2); } .heroes img { width: 58px; margin: 0 auto 3px; }
@@ -29,7 +32,7 @@
 </head>
 <body>
 <div class="page" id="page">
-  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Футбол 1 на 1</h1><button class="round" id="btnSfx" aria-label="Звуки"></button></div>
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Футбол 1 на 1</h1><button class="chip" id="lag" hidden></button><button class="round" id="btnSfx" aria-label="Звуки"></button></div>
   <div id="app" style="display:contents"></div>
   <div id="game" hidden>
     <canvas class="field" id="cv"></canvas>

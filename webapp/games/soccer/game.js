@@ -5,7 +5,7 @@ import { Party, entry, waiting, rematch, rematchState } from '../../core/party.j
 import { DT, LEFT, RIGHT, JUMP, KICK, create, step, bot, pack, unpack, W, G } from './sim.js';
 import { view } from './view.js';
 
-const HERO = { santa: 'Дед Мороз', snowman: 'Снеговик', queen: 'Королева', kid: 'Малыш' }, FOE = ['kid', 'snowman', 'queen'], app = $('#app'), page = $('#page'), P = new Party('soccer');
+const HERO = { santa: 'Дед Мороз', snowman: 'Снеговик', queen: 'Королева', kid: 'Малыш' }, FOE = ['kid', 'snowman', 'queen'], app = $('#app'), page = $('#page'), P = new Party('soccer', { fast: true });
 const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, cfg = { hero: ls('soccer_hero', 'santa'), lvl: +ls('soccer_lvl', '0') }; if (!HERO[cfg.hero]) cfg.hero = 'santa'; if (!(cfg.lvl in FOE)) cfg.lvl = 0;
 const V = view($('#cv')), zero = () => ({ p: [[0, 0], [0, 0]], b: [0, 0] }); sound.preload(['hit', 'drop', 'select', 'splash', 'fire', 'fw1', 'notify', 'rotate']);
 let screen = '', M = null, keys = 0, acc = 0;
@@ -29,16 +29,18 @@ function solo() { let foe = FOE[cfg.lvl]; if (foe === cfg.hero) foe = 'santa'; i
 // ---------- сеть ----------
 // одинаковых героев не бывает: гостю достаётся другой
 const dress = () => { const [a, b] = M.picks; V.heroes = [a, a !== b ? b : a === 'snowman' ? 'santa' : 'snowman']; };
-const tell = d => P.send({ t: 'p_send', d }, true);
+const tell = d => P.send({ t: 'p_send', d }, true), fast = d => P.quickly(d);
 function online(r) {
   const host = r.host === r.you, me = host ? 0 : 1, foe = P.here().find(p => p.i !== r.you), names = host ? ['Ты', foe?.name || 'Соперник'] : [foe?.name || 'Соперник', 'Ты'];
   begin({ mode: host ? 'host' : 'guest', me, names, heroes: ['santa', 'snowman'] }); M.picks = host ? [cfg.hero, 'snowman'] : ['santa', cfg.hero]; dress(); M.ready = false; tell({ hero: cfg.hero, need: 1 }); if (host) M.boot = setTimeout(() => { if (M) M.ready = true; }, 1500);
 }
 function got(d) {
   if (!M || M.mode === 'bot' || !d || typeof d !== 'object') return; M.heard = performance.now();
+  if (d.need) { M.ackTo = null; M.inq = []; } // второй телефон начал счёт нажатий заново
   if (HERO[d.hero]) { M.picks[1 - M.me] = d.hero; dress(); if (d.need) tell({ hero: cfg.hero, ...(M.mode === 'guest' && M.synced ? { full: pack(M.s) } : {}) }); if (M.mode === 'host' && !M.ready) { clearTimeout(M.boot); if (d.full) M.s = unpack(d.full); M.ready = !!d.full || !d.need; if (!M.ready) M.boot = setTimeout(() => { if (M) M.ready = true; }, 400); } }
-  if (M.mode === 'host' && typeof d.i === 'string') { for (const ch of d.i.slice(0, 40)) M.inq.push(parseInt(ch, 16) || 0); M.ackTo = d.n; }
+  if (M.mode === 'host' && typeof d.i === 'string') { const n = d.n | 0, k = n - (M.ackTo ?? n - 3); if (k > 0) { for (const ch of d.i.slice(-Math.min(k, 40))) M.inq.push(parseInt(ch, 16) || 0); M.ackTo = n; } }
   if (M.mode === 'guest' && Array.isArray(d.s)) {
+    const late = (M.tick || 0) - d.s[0]; if (late >= 0 && late < 240) return; M.tick = d.s[0]; // пришло не по порядку
     const old = M.s, off = M.off; let s; try { s = unpack(d.s); } catch (e) { return; } M.pend = M.pend.filter(x => x.n > d.a); M.foe = d.h | 0; for (const x of M.pend) step(s, M.foe, x.in, true);
     // видимое место не прыгает: разница плавно тает
     if (M.synced && old.phase === s.phase) { const mix = (o, a, b) => { const v = [o[0] + a.x - b.x, o[1] + a.y - b.y]; return Math.abs(v[0]) + Math.abs(v[1]) > 150 ? [0, 0] : v; }; M.off = { p: [0, 1].map(i => mix(off.p[i], old.p[i], s.p[i])), b: mix(off.b, old.b, s.b) }; } else M.off = zero();
@@ -72,9 +74,9 @@ function tick() {
   const s = M.s;
   if (M.mode === 'bot') step(s, keys, bot(s, 1, cfg.lvl, M.mem));
   else if (M.mode === 'host') {
-    if (!M.ready || M.away) return; const q = M.inq; if (q.length) { M.last = q.shift(); M.ack++; if (q.length > 7) { M.last |= q.shift(); M.ack++; } } step(s, keys, M.last); if (++M.n % 3 === 0 || s.phase === 3) tell({ s: pack(s), a: M.ackTo - q.length, h: keys });
+    if (!M.ready || M.away) return; const q = M.inq; if (q.length) { M.last = q.shift(); M.ack++; if (q.length > (P.direct.live ? 3 : 7)) { M.last |= q.shift(); M.ack++; } } step(s, keys, M.last); if (++M.n % (P.direct.live ? 2 : 3) === 0 || s.phase === 3) (s.phase === 3 ? tell : fast)({ s: pack(s), a: M.ackTo - q.length, h: keys });
   } else {
-    if (!M.ready || M.pend.length > 45) return; M.n++; M.pend.push({ n: M.n, in: keys }); M.out = (M.out || '') + keys.toString(16); if (M.n % 2 === 0) { tell({ i: M.out, n: M.n }); M.out = ''; } step(s, M.foe, keys, true);
+    if (!M.ready || M.pend.length > 45) return; M.n++; M.pend.push({ n: M.n, in: keys }); if (M.n % 2 === 0) fast({ i: M.pend.slice(-40).map(x => x.in.toString(16)).join(''), n: M.n }); step(s, M.foe, keys, true);
   }
   if (s.phase === 3 && !M.done) finish();
 }
@@ -107,6 +109,12 @@ async function back() {
   if (screen === 'menu') { P.close(); return toHub(); } if (screen === 'game' && M && !M.done && !(await confirmBox(M.mode === 'bot' ? 'Закончить матч?' : 'Выйти из матча? Сопернику засчитают победу.'))) return;
   sound.play('back'); const net = M && M.mode !== 'bot'; if (P.room) { P.leave(); return lobby(); } net ? lobby() : menu();
 }
+// задержка между игроками: туда и обратно
+setInterval(() => {
+  const el = $('#lag'), v = M && M.mode !== 'bot' ? P.direct.ping : null; el.hidden = v == null; if (v == null) return;
+  el.textContent = `${Math.round(v)} мс`; el.className = `chip ${v < 130 ? 'fast' : v < 280 ? 'mid' : 'slow'}`;
+}, 500);
+$('#lag').addEventListener('click', () => toast(P.direct.live ? 'Телефоны соединены напрямую' : P.room?.quick ? 'Со случайным соперником игра идёт через сервер' : 'Игра идёт через сервер: напрямую соединиться не вышло'));
 $('#btnBack').addEventListener('click', back); initPage({ back }); bindSoundButtons();
 if (P.enter()) { open('load'); app.innerHTML = `<div class="center">${img('win-soccer', 'pic wob')}<h2>Подключаемся</h2></div>`; } else menu();
 window.__game = { P, V, get M() { return M; }, get screen() { return screen; }, set keys(v) { fingers.set('t', v); press(); }, bot };

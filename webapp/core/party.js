@@ -1,5 +1,6 @@
 // Онлайн-комнаты (party.py): связь с сервером и экран «позови друга / случайный соперник / код».
 import { $, tg, sound, haptic, esc, img, icon, toast, needNick } from './core.js';
+import { Direct } from './direct.js';
 
 const KEY = 'party_room', FRESH = 90_000;
 const saved = game => { try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); return r && r.game === game && Date.now() - r.at < FRESH ? r : null; } catch (e) { return null; } };
@@ -7,9 +8,11 @@ const keep = r => { try { r ? localStorage.setItem(KEY, JSON.stringify(r)) : loc
 const ERR = { notfound: 'Игра с таким кодом не найдена', full: 'В этой игре уже нет мест', started: 'Эта игра уже началась', busy: 'Сервер занят, попробуй чуть позже' };
 
 export class Party {
-  constructor(game) {
+  // fast — игре важны доли секунды: с другом соединяем телефоны напрямую
+  constructor(game, { fast = false } = {}) {
     Object.assign(this, { game, room: null, open: false, ws: null, want: false, tries: 0, queue: [], fn: {} });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.want && !this.open) this.connect(); });
+    if (fast) this.direct = new Direct(rtc => { if (this.open) this.send({ t: 'p_send', d: { rtc } }, true); }, d => this.emit('p_msg', { d }));
     setInterval(() => { if (this.room) keep({ game, code: this.room.code, token: this.room.token, at: Date.now() }); }, 5000);
   }
   on(map) { for (const [t, f] of Object.entries(map)) (this.fn[t] ||= []).push(f); return this; }
@@ -29,18 +32,25 @@ export class Party {
       }
       if (m.t === 'p_room') { this.room = m; keep({ game: this.game, code: m.code, token: m.token, at: Date.now() }); }
       if (m.t === 'p_closed') { this.room = null; keep(null); }
+      if (this.direct && (m.t === 'p_room' || m.t === 'p_closed')) {
+        // со случайным соперником играем через сервер: при прямой связи телефоны видят IP-адреса друг друга
+        const r = this.room; if (r?.phase === 'play') this.direct.start(r.host === r.you, !r.quick); else if (r?.phase !== 'over') this.direct.stop();
+      }
+      if (m.t === 'p_msg' && m.d?.rtc) { this.direct?.meet(m.d.rtc); return; }
       if (m.t === 'p_error') toast(ERR[m.code] || 'Не получилось');
       this.emit(m.t, m);
     };
     ws.onclose = () => { if (this.ws !== ws) return; const was = this.open; this.open = false; if (was) this.emit('link', { on: false }); if (!this.want) return; if (++this.tries === 4) this.emit('fail', { text: 'Нет связи с сервером, пробуем ещё' }); clearTimeout(this.timer); this.timer = setTimeout(() => this.connect(), Math.min(6000, 500 * 2 ** this.tries)); };
   }
-  close() { this.want = false; clearTimeout(this.timer); this.open = false; this.queue = []; this.ws?.close(); this.ws = null; }
+  // частые сообщения игры: напрямую, если связь есть, иначе через сервер. Могут потеряться или прийти не по порядку
+  quickly(d) { if (!this.direct?.send(d)) this.send({ t: 'p_send', d }, true); }
+  close() { this.direct?.stop(); this.want = false; clearTimeout(this.timer); this.open = false; this.queue = []; this.ws?.close(); this.ws = null; }
   // приглашение в адресе или недоигранная комната: вернёт true, если есть куда идти
   enter() {
     const code = new URLSearchParams(location.search).get('party'); if (code) { history.replaceState(null, '', location.pathname + location.hash); needNick().then(() => this.send({ t: 'p_join', code, game: this.game })); return true; } // новичок сначала придумывает ник: матч на двоих начинается сразу
     const r = saved(this.game); if (r) { this.back = r; this.connect(); return true; } return false;
   }
-  leave() { if (this.room) this.send({ t: 'p_leave' }); this.room = null; keep(null); }
+  leave() { this.direct?.stop(); if (this.room) this.send({ t: 'p_leave' }); this.room = null; keep(null); }
   get me() { return this.room?.you ?? 0; }
   name(i) { return this.room?.players.find(p => p.i === i)?.name || 'Игрок'; }
   here() { return (this.room?.players || []).filter(p => !p.left); }
