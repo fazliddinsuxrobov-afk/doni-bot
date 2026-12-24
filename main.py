@@ -1,14 +1,17 @@
-"""Бот открывает мини-приложение «Морской бой» (новогодняя версия)."""
+"""Бот «Морской бой» (новогодняя версия): открывает мини-апп и держит онлайн-игры с друзьями."""
 import asyncio
 import logging
 import os
 import sys
 from html import escape
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from aiogram import Bot, Dispatcher, F
+from aiogram.exceptions import TelegramAPIError
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     BotCommand,
     InlineKeyboardButton,
@@ -19,22 +22,55 @@ from aiogram.types import (
 )
 from dotenv import load_dotenv
 
+from game_server import GameServer
+
 load_dotenv()
 
 TOKEN = os.getenv("BOT_TOKEN")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
+GAME_HOST = os.getenv("GAME_HOST", "127.0.0.1")
+GAME_PORT = int(os.getenv("GAME_PORT", "8080"))
 if not TOKEN:
     sys.exit("BOT_TOKEN не найден. Создай .env по примеру .env.example")
 if not WEBAPP_URL.startswith("https://"):
     sys.exit("WEBAPP_URL не задан или не https://. Телеграм открывает мини-аппы только по https.")
 
 dp = Dispatcher()
+game = GameServer(TOKEN, Path(__file__).parent / "game.db")
 
 
-def play_kb() -> InlineKeyboardMarkup:
+def app_url(**params: str) -> str:
+    """WEBAPP_URL с параметрами, например ?room=ABC123."""
+    if not params:
+        return WEBAPP_URL
+    parts = urlsplit(WEBAPP_URL)
+    query = "&".join(filter(None, [parts.query, urlencode(params)]))
+    return urlunsplit(parts._replace(query=query))
+
+
+def play_kb(text: str = "🎄 Играть", **params: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎄 Играть", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [InlineKeyboardButton(text=text, web_app=WebAppInfo(url=app_url(**params)))],
     ])
+
+
+@dp.message(CommandStart(deep_link=True, magic=F.args.regexp(r"^r_[A-Za-z0-9]{6}$")))
+async def cmd_start_invite(message: Message, command: CommandObject) -> None:
+    """Друг перешёл по ссылке-приглашению t.me/<бот>?start=r_КОД."""
+    code = command.args[2:].upper()
+    owner = game.room_owner_name(code)
+    if owner is None:
+        await message.answer(
+            "😕 Эта игра уже началась или закончилась.\n"
+            "Попроси друга прислать новое приглашение — или сыграй с ботом 👇",
+            reply_markup=play_kb(),
+        )
+        return
+    await message.answer(
+        f"⚓️ <b>{escape(owner)}</b> зовёт тебя сыграть в новогодний <b>Морской бой</b>!\n\n"
+        "Жми на кнопку — и сразу попадёшь в игру 👇",
+        reply_markup=play_kb("⚔️ Принять вызов", room=code),
+    )
 
 
 @dp.message(CommandStart())
@@ -42,8 +78,9 @@ async def cmd_start(message: Message) -> None:
     await message.answer(
         f"Привет, <b>{escape(message.from_user.full_name)}</b>! 🎄\n\n"
         "Новогодний <b>Морской бой</b> ⚓️\n"
-        "Сразись со Снеговиком, Дедом Морозом или Снежной королевой: "
-        "расставь флот и первым потопи корабли соперника!\n\n"
+        "3D-флот, ёлки на палубах и фейерверки 🎆\n"
+        "Сразись со Снеговиком, Дедом Морозом или Снежной королевой — "
+        "или добавь друзей по нику и играйте онлайн!\n\n"
         "Жми на кнопку, чтобы начать 👇",
         reply_markup=play_kb(),
     )
@@ -56,7 +93,9 @@ async def cmd_help(message: Message) -> None:
         "• Поле 10×10, у каждого 10 кораблей: один 4-палубный, два 3-палубных, три 2-палубных, четыре 1-палубных.\n"
         "• Корабли не касаются друг друга — даже углами.\n"
         "• Ходы по очереди. Попал — стреляешь ещё раз.\n"
-        "• Побеждает тот, кто первым потопит весь флот соперника!",
+        "• Побеждает тот, кто первым потопит весь флот соперника!\n\n"
+        "👥 <b>Онлайн:</b> «Играть онлайн» → придумай ник → добавь друзей по нику и вызывай на бой. "
+        "Можно и со случайным соперником.",
         reply_markup=play_kb(),
     )
 
@@ -68,6 +107,19 @@ async def fallback(message: Message) -> None:
 
 async def main() -> None:
     bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    game.bot_username = (await bot.get_me()).username
+
+    async def notify(user_id: int, text: str, button: str | None, params: dict | None) -> None:
+        """Сообщение игроку от бота (заявка в друзья, вызов на бой), когда он не в игре."""
+        kb = play_kb(button, **(params or {})) if button else None
+        try:
+            await bot.send_message(user_id, text, reply_markup=kb)
+        except TelegramAPIError as e:  # игрок не запускал бота или заблокировал его
+            logging.info("Не удалось написать %s: %s", user_id, e)
+
+    game.notify = notify
+    runner = await game.start(GAME_HOST, GAME_PORT)
+
     await bot.set_my_commands([
         BotCommand(command="start", description="Начать игру"),
         BotCommand(command="help", description="Правила"),
@@ -76,7 +128,10 @@ async def main() -> None:
     await bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(text="Играть", web_app=WebAppInfo(url=WEBAPP_URL)),
     )
-    await dp.start_polling(bot)
+    try:
+        await dp.start_polling(bot)
+    finally:
+        await runner.cleanup()
 
 
 if __name__ == "__main__":
