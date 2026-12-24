@@ -22,6 +22,7 @@ from urllib.parse import parse_qsl
 
 from aiohttp import WSMsgType, web
 
+from admin import Admin
 from party import Party
 from ratings import BOARDS, GAMES, LIMIT, Ratings
 
@@ -421,7 +422,7 @@ class Room:
 
 
 class GameServer:
-    def __init__(self, token: str, db_path: Path):
+    def __init__(self, token: str, db_path: Path, admins: set[int] = frozenset()):
         self.token = token
         self.db = DB(db_path)
         self.ratings = Ratings(self.db.c)
@@ -431,6 +432,7 @@ class GameServer:
         self.online: dict[int, set[Conn]] = {}
         self.queue: list[Conn] = []  # быстрый поиск соперника
         self.party = Party(self.nick, self.party_link, self.ratings.win)
+        self.admin = Admin(self, admins)
         self.packed: dict[Path, tuple[str, bytes]] = {}  # сжатые страницы и скрипты
 
     # ===== HTTP =====
@@ -440,6 +442,7 @@ class GameServer:
         app.router.add_get("/ws", self.ws_handler)
         app.router.add_get("/health", lambda r: web.Response(text="ok"))
         app.router.add_post("/api/{name}", self.api)
+        app.router.add_post("/api/admin/{name}", self.admin.api)
         app.router.add_get("/{path:.*}", self.static)
         app.on_response_prepare.append(self._cache_headers)
         return app
@@ -484,8 +487,8 @@ class GameServer:
 
     # ----- рейтинг -----
 
-    async def api(self, request: web.Request) -> web.Response:
-        """POST /api/scores, /api/top, /api/me, /api/nick, /api/search, /api/friend. В каждом запросе есть init — подпись Telegram."""
+    async def signed(self, request: web.Request) -> tuple[dict, dict]:
+        """Тело запроса и кто его прислал. В каждом запросе есть init — подпись Telegram."""
         if (request.content_length or 0) > 16 * 1024:
             raise web.HTTPRequestEntityTooLarge(max_size=16 * 1024, actual_size=request.content_length)
         try:
@@ -496,15 +499,24 @@ class GameServer:
             raise web.HTTPBadRequest()
         user = check_init_data(str(m.get("init") or ""), self.token)
         if not user:
-            return web.json_response({"error": "auth"}, status=401)
+            raise web.HTTPUnauthorized(text='{"error": "auth"}', content_type="application/json")
+        return user, m
+
+    async def api(self, request: web.Request) -> web.Response:
+        """POST /api/scores, /api/top, /api/me, /api/nick, /api/search, /api/friend, /api/seen."""
+        user, m = await self.signed(request)
         uid = int(user["id"])
         self.db.touch(uid, tg_name(user))
         if request.match_info["name"] == "me":
             return web.json_response({"nick": self.nick(uid), "suggest": self.suggest(user)})
-        fn = {"scores": self.api_scores, "top": self.api_top, "nick": self.api_nick, "search": self.api_search, "friend": self.api_friend}.get(request.match_info["name"])
+        fn = {"scores": self.api_scores, "top": self.api_top, "nick": self.api_nick, "search": self.api_search, "friend": self.api_friend, "seen": self.api_seen}.get(request.match_info["name"])
         if not fn:
             raise web.HTTPNotFound()
         return web.json_response(await fn(uid, m))
+
+    async def api_seen(self, uid: int, m: dict) -> dict:
+        self.admin.seen(uid, m)
+        return {}
 
     async def api_scores(self, uid: int, m: dict) -> dict:
         bests = m.get("bests")

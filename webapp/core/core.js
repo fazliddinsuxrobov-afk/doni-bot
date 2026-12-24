@@ -131,7 +131,7 @@ export function toHub() {
   location.href = new URL('../../', location.href).pathname;
 }
 
-export function initPage({ back = toHub, theme = '#171013' } = {}) {
+export function initPage({ back = toHub, theme = '#171013', seen = true } = {}) {
   hydrateIcons();
   try {
     tg?.ready();
@@ -145,6 +145,7 @@ export function initPage({ back = toHub, theme = '#171013' } = {}) {
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && back) back(); });
   needNick();
+  if (seen) setTimeout(() => import('./seen.js'), 1200); // не мешаем странице загрузиться
 }
 
 export function confirmBox(text) {

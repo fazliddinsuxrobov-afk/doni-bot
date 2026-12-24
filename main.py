@@ -2,18 +2,21 @@
 import asyncio
 import logging
 import os
+import re
 import sys
 from html import escape
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from aiogram import Bot, Dispatcher, F
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import (
     BotCommand,
+    BotCommandScopeChat,
+    ChatMemberUpdated,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     MenuButtonWebApp,
@@ -30,13 +33,27 @@ TOKEN = os.getenv("BOT_TOKEN")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "").strip()
 GAME_HOST = os.getenv("GAME_HOST", "127.0.0.1")
 GAME_PORT = int(os.getenv("GAME_PORT", "8080"))
+ADMIN_IDS = {int(x) for x in re.findall(r"\d+", os.getenv("ADMIN_IDS", ""))}  # кому открыта админка: id в Telegram через запятую
 if not TOKEN:
     sys.exit("BOT_TOKEN не найден. Создай .env по примеру .env.example")
 if not WEBAPP_URL.startswith("https://"):
     sys.exit("WEBAPP_URL не задан или не https://. Телеграм открывает мини-аппы только по https.")
 
 dp = Dispatcher()
-game = GameServer(TOKEN, Path(__file__).parent / "game.db")
+game = GameServer(TOKEN, Path(__file__).parent / "game.db", ADMIN_IDS)
+
+
+@dp.message.outer_middleware()
+async def remember_chat(handler, event: Message, data: dict):
+    """Кто написал боту, тому можно прислать рассылку."""
+    if event.chat.type == "private":
+        game.admin.chat(event.chat.id, True)
+    return await handler(event, data)
+
+
+@dp.my_chat_member(F.chat.type == "private")
+async def on_block(event: ChatMemberUpdated) -> None:
+    game.admin.chat(event.chat.id, event.new_chat_member.status == "member")
 
 
 def app_url(page: str = "", **params: str) -> str:
@@ -145,6 +162,13 @@ async def cmd_help(message: Message) -> None:
     )
 
 
+@dp.message(Command("admin"), F.from_user.id.in_(ADMIN_IDS))
+async def cmd_admin(message: Message) -> None:
+    await message.answer("🛠 Админка: кто играет, во что и рассылка.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Открыть админку", web_app=WebAppInfo(url=app_url("admin/")))],
+    ]))
+
+
 @dp.message(F.chat.type == "private")
 async def fallback(message: Message) -> None:
     await message.answer("Чтобы играть, жми на кнопку 👇", reply_markup=play_kb())
@@ -162,20 +186,55 @@ async def main() -> None:
         except TelegramAPIError as e:  # игрок не запускал бота или заблокировал его
             logging.info("Не удалось написать %s: %s", user_id, e)
 
+    async def deliver(user_id: int, text: str, button: bool) -> str:
+        """Одно сообщение рассылки. Текст уходит как есть, без разметки."""
+        for _ in range(3):
+            try:
+                await bot.send_message(user_id, text, parse_mode=None, reply_markup=play_kb() if button else None)
+                return "ok"
+            except TelegramRetryAfter as e:
+                await asyncio.sleep(e.retry_after + 1)
+            except TelegramForbiddenError:
+                return "blocked"
+            except TelegramBadRequest as e:
+                return "blocked" if "chat not found" in str(e) else "fail"
+            except TelegramAPIError:
+                return "fail"
+        return "fail"
+
+    async def meet_players() -> None:
+        """Кто из игроков уже запускал бота до появления рассылки: спрашиваем Telegram один раз."""
+        for user_id in game.admin.strangers():
+            try:
+                await bot.get_chat(user_id)
+                game.admin.chat(user_id, True)
+            except TelegramAPIError:  # не запускал — запишем, когда нажмёт «Старт»
+                pass
+            await asyncio.sleep(0.1)
+
     game.notify = notify
+    game.admin.deliver = deliver
     runner = await game.start(GAME_HOST, GAME_PORT)
 
-    await bot.set_my_commands([
+    commands = [
         BotCommand(command="start", description="Начать игру"),
         BotCommand(command="help", description="Правила"),
-    ])
+    ]
+    await bot.set_my_commands(commands)
+    for admin in ADMIN_IDS:  # /admin в меню видит только админ
+        try:
+            await bot.set_my_commands([*commands, BotCommand(command="admin", description="Админка")], scope=BotCommandScopeChat(chat_id=admin))
+        except TelegramAPIError as e:  # админ ещё не запускал бота
+            logging.info("Меню админа %s: %s", admin, e)
     # кнопка «Играть» слева от поля ввода — сразу открывает мини-апп
     await bot.set_chat_menu_button(
         menu_button=MenuButtonWebApp(text="Играть", web_app=WebAppInfo(url=WEBAPP_URL)),
     )
+    meeting = asyncio.create_task(meet_players())
     try:
         await dp.start_polling(bot)
     finally:
+        meeting.cancel()
         await runner.cleanup()
 
 

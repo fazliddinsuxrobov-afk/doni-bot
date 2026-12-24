@@ -1324,3 +1324,5 @@ async function boot() {
 }
 
 boot();
+setTimeout(() => import('../../../core/seen.js'), 1200); // кто сейчас играет — для админки
+
