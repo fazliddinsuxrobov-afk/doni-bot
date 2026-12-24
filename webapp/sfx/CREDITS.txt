@@ -1,13 +1,1 @@
-Звуки и музыка (все — CC0 / общественное достояние):
-
-- Пушки, всплески, взрывы кораблей — "Battle at sea" by Thimras, CC0
-  https://opengameart.org/content/battle-at-sea
-- Хлопки фейерверков — "25 CC0 bang / firework SFX" by rubberduck, CC0
-  https://opengameart.org/content/25-cc0-bang-firework-sfx
-- Звуки интерфейса — "Interface Sounds" by Kenney (www.kenney.nl), CC0
-  https://opengameart.org/content/interface-sounds
-- Музыка меню — "Wintery loop", public domain / CC0
-  https://opengameart.org/content/wintery-loop
-- Музыка боя — "Jingle Bells", CC0
-  https://opengameart.org/content/jingle-bells
-- win / lose / notify — сведены специально для игры (мелодия «Jingle Bells» — общественное достояние).
+Все звуки синтезированы для Игротеки скриптом tools/sfx/make.py, чужих записей нет.

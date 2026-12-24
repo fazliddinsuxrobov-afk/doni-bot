@@ -35,18 +35,25 @@
 .throw img { width: 82px; margin: 0 auto 2px; }
 .throw:active { transform: translateY(3px); }
 .throw:disabled { opacity: .5; }
+.center .wide { width: min(100%, 330px); }
+.throw.mine { opacity: 1; box-shadow: 0 0 0 2px var(--lamp), 0 0 26px rgba(245, 171, 69, .35); }
+#foeName { display: inline-block; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 </style>
 </head>
 <body>
 <div class="page">
-  <div class="topbar"><button class="round" id="btnBack" aria-label="В меню"><i data-icon="back"></i></button><h1 class="title">Камень, ножницы, бумага</h1></div>
-  <div class="santa"><img src="../../art/santa.webp?v=1" width="256" height="256" alt="Дед Мороз"><div class="say" id="taunt"></div></div>
-  <div class="score"><span>Дед Мороз<span class="pips" id="pipsBot"></span></span><span><span class="pips" id="pipsMe"></span>Ты</span></div>
+  <div class="topbar"><button class="round" id="btnBack" aria-label="В меню"><i data-icon="back"></i></button><h1 class="title">Камень, ножницы, бумага</h1><button class="round" id="btnSay" aria-label="Фразы" hidden><i data-icon="smile"></i></button></div>
+  <div id="app" style="display:contents"></div>
+  <div id="fight" style="display:contents" hidden>
+  <div class="timebar" id="tb" hidden><i></i></div>
+  <div class="santa"><img id="foePic" src="../../art/santa.webp?v=1" width="256" height="256" alt=""><div class="say" id="taunt"></div></div>
+  <div class="score"><span><span id="foeName">Дед Мороз</span><span class="pips" id="pipsBot"></span></span><span><span class="pips" id="pipsMe"></span>Ты</span></div>
   <div class="arena"><img class="hand" id="handBot" alt=""><img class="hand" id="handMe" alt=""><div class="verdict" id="verdict"></div></div>
   <div class="picks" id="picks">
     <button class="throw" data-m="rock"><img src="../../art/rock.webp?v=1" width="256" height="256" alt="">Камень</button>
     <button class="throw" data-m="scissors"><img src="../../art/scissors.webp?v=1" width="256" height="256" alt="">Ножницы</button>
     <button class="throw" data-m="paper"><img src="../../art/paper.webp?v=1" width="256" height="256" alt="">Бумага</button>
+  </div>
   </div>
 </div>
 <script type="module" src="game.js"></script>

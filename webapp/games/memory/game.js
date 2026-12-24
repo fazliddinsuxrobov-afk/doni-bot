@@ -103,7 +103,7 @@ async function finish() {
   });
 }
 
-initPage({ music: 'music_menu' });
+initPage();
 $('#btnBack').addEventListener('click', toHub);
 $('#board').addEventListener('click', e => { const b = e.target.closest('.c'); if (b) flip(+b.dataset.i); });
 $('#levels').addEventListener('click', e => {

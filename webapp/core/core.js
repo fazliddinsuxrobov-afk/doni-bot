@@ -62,7 +62,7 @@ export function toHub() {
   location.href = new URL('../../', location.href).pathname;
 }
 
-export function initPage({ back = toHub, music = null, theme = '#171013' } = {}) {
+export function initPage({ back = toHub, theme = '#171013' } = {}) {
   hydrateIcons();
   try {
     tg?.ready();
@@ -74,7 +74,6 @@ export function initPage({ back = toHub, music = null, theme = '#171013' } = {})
     if (tgv('6.1') && !back) tg.BackButton.hide();
   } catch (e) { /* старый клиент */ }
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
-  if (music) sound.music(music);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && back) back(); });
 }
 
@@ -185,14 +184,12 @@ export function snow(canvas, count = 70) {
   requestAnimationFrame(step);
 }
 
-// Кнопки звука и музыки, если на странице есть #btnSfx / #btnMusic
+// Кнопка звука, если на странице есть #btnSfx
 export function bindSoundButtons() {
-  const s = $('#btnSfx'), m = $('#btnMusic');
+  const s = $('#btnSfx');
   const render = () => {
     if (s) { s.innerHTML = icon(sound.sfxOn ? 'sound' : 'mute'); s.classList.toggle('off', !sound.sfxOn); }
-    if (m) m.classList.toggle('off', !sound.musicOn);
   };
   s?.addEventListener('click', () => { sound.setSfx(!sound.sfxOn); sound.play('toggle'); haptic.tap(); render(); });
-  m?.addEventListener('click', () => { sound.setMusic(!sound.musicOn); sound.play('toggle'); haptic.tap(); render(); });
   render();
 }

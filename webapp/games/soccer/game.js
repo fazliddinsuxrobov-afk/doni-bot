@@ -1,7 +1,7 @@
 // «Футбол 1 на 1»: против бота или друга по сети. Матч считает хозяин комнаты, гость предсказывает его у себя,
 // поэтому свой игрок слушается сразу, без ожидания сети.
 import { $, sound, haptic, img, icon, initPage, toHub, result, closeResult, confirmBox, toast, getBest, saveBest, bindSoundButtons } from '../../core/core.js';
-import { Party, entry, waiting } from '../../core/party.js';
+import { Party, entry, waiting, rematch, rematchState } from '../../core/party.js';
 import { DT, LEFT, RIGHT, JUMP, KICK, create, step, bot, pack, unpack, W, G } from './sim.js';
 import { view } from './view.js';
 
@@ -49,14 +49,12 @@ P.on({
   p_room(r) {
     if (r.phase === 'wait') { if (screen !== 'lobby') open('lobby'); app.onclick = null; waiting(app, P, OPT); }
     else if (r.phase === 'play') { if (!M || M.mode === 'bot' || M.done) online(r); const foe = P.here().find(p => p.i !== r.you); M.away = !foe?.on; if (!M.away) M.heard = performance.now(); }
-    else if (P.here().length < 2) { if (M && !M.done) { M.done = true; const s = M.s; ending('Соперник вышел', s.score[M.me] >= s.score[1 - M.me] ? 'Победа засчитана тебе' : 'Матч остановлен', true, false); } else gone(); }
-    else if (M?.done) again(r); else if (!M) { P.leave(); lobby(); }
+    else if (P.here().length < 2) { if (M && !M.done) { M.done = true; const s = M.s; ending('Соперник вышел', s.score[M.me] >= s.score[1 - M.me] ? 'Победа засчитана тебе' : 'Матч остановлен', true); } else rematchState(P); }
+    else if (M?.done) rematchState(P); else if (!M) { P.leave(); lobby(); }
   },
   p_msg(m) { got(m.d); }, p_closed(m) { if (screen !== 'menu') lobby(); toast({ expired: 'Комната закрылась', elsewhere: 'Игра открыта в другом окне' }[m.reason] || 'Эта игра уже закончилась'); },
   link(m) { if (!m.on && P.room) toast('Связь пропала, возвращаемся'); }, fail(m) { toast(m.text); if (screen === 'load') menu(); }, p_error() { if (screen === 'load') lobby(); },
 });
-const gone = () => { const b = $('#resultModal .btn-primary'); if (b && M?.mode !== 'bot') { b.disabled = true; b.textContent = 'Соперник ушёл'; } };
-const again = r => { const b = $('#resultModal .btn-primary'); if (!b) return; const foe = r.again.some(i => i !== r.you), me = r.again.includes(r.you); b.disabled = me; b.textContent = me ? 'Ждём соперника' : foe ? 'Соперник зовёт на реванш' : 'Реванш'; };
 
 // ---------- события: сравниваем с прошлым кадром ----------
 function watch(s) {
@@ -88,12 +86,12 @@ function update(dt) {
 V.S.loop(update, c => { if (M) V.draw(c, M.s, M); });
 
 async function finish() {
-  M.done = true; const s = M.s, a = s.score[M.me], b = s.score[1 - M.me], net = M.mode !== 'bot', win = a > b; if (M.mode === 'host') P.send({ t: 'p_over' }); V.cheer = 3; if (win) await saveBest('soccer', ((await getBest('soccer')) || 0) + 1);
-  setTimeout(() => { if (M?.s === s) ending(win ? 'Победа!' : a === b ? 'Ничья' : 'Поражение', win ? 'Трибуны ликуют, снег дрожит' : a === b ? 'Никто не уступил' : 'Реванш всё исправит', win || a === b, net); }, 900);
+  M.done = true; const s = M.s, a = s.score[M.me], b = s.score[1 - M.me], win = a > b; if (M.mode === 'host') P.send({ t: 'p_over' }); V.cheer = 3; if (win) await saveBest('soccer', ((await getBest('soccer')) || 0) + 1);
+  setTimeout(() => { if (M?.s === s) ending(win ? 'Победа!' : a === b ? 'Ничья' : 'Поражение', win ? 'Трибуны ликуют, снег дрожит' : a === b ? 'Никто не уступил' : 'Реванш всё исправит', win || a === b); }, 900);
 }
-function ending(title, sub, good, net) {
-  const s = M.s, solid = M.mode === 'bot'; result({ icon: good ? V.heroes[M.me] : V.heroes[1 - M.me], title, sub, lose: !good, stats: [[`${s.score[M.me]} : ${s.score[1 - M.me]}`, 'счёт'], [s.c.sup, 'огненных ударов']], buttons: solid ? [{ text: 'Ещё матч', cls: 'btn-primary', onClick: solo }, { text: 'Сменить соперника', onClick: menu }] : [{ text: 'Реванш', cls: 'btn-primary', onClick: () => { P.send({ t: 'p_again' }); } }, { text: 'Выйти', onClick: () => { P.leave(); lobby(); } }] });
-  if (!solid) { if (!net) gone(); else if (P.room) again(P.room); }
+function ending(title, sub, good) {
+  const s = M.s, solid = M.mode === 'bot'; result({ icon: good ? V.heroes[M.me] : V.heroes[1 - M.me], title, sub, lose: !good, stats: [[`${s.score[M.me]} : ${s.score[1 - M.me]}`, 'счёт'], [s.c.sup, 'огненных ударов']], buttons: solid ? [{ text: 'Ещё матч', cls: 'btn-primary', onClick: solo }, { text: 'Сменить соперника', onClick: menu }] : rematch(P, lobby) });
+  if (!solid) rematchState(P);
 }
 
 // ---------- управление: можно держать несколько кнопок и переводить палец влево-вправо ----------
@@ -109,6 +107,6 @@ async function back() {
   if (screen === 'menu') { P.close(); return toHub(); } if (screen === 'game' && M && !M.done && !(await confirmBox(M.mode === 'bot' ? 'Закончить матч?' : 'Выйти из матча? Сопернику засчитают победу.'))) return;
   sound.play('back'); const net = M && M.mode !== 'bot'; if (P.room) { P.leave(); return lobby(); } net ? lobby() : menu();
 }
-$('#btnBack').addEventListener('click', back); initPage({ music: 'music_menu', back }); bindSoundButtons();
+$('#btnBack').addEventListener('click', back); initPage({ back }); bindSoundButtons();
 if (P.enter()) { open('load'); app.innerHTML = `<div class="center">${img('win-soccer', 'pic wob')}<h2>Подключаемся</h2></div>`; } else menu();
 window.__game = { P, V, get M() { return M; }, get screen() { return screen; }, set keys(v) { fingers.set('t', v); press(); }, bot };

@@ -86,6 +86,6 @@ async function back() { if (!cur) return toHub(); if (left && left < N * N && !(
 $('#btnBack').addEventListener('click', back);
 let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cur && left === N * N) start(cur[0]); }, 250); });
 
-initPage({ music: 'music_menu', back });
+initPage({ back });
 menu();
 window.__game = { get list() { return list; }, get left() { return left; }, start };

@@ -28,5 +28,5 @@ async function finish() {
   scrollTo(0, 0); app.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'hub') return toHub(); $('#title').textContent = 'Симулятор жизни'; sound.play('confirm'); menu(); };
 }
 const back = () => { if (g) { save(); sound.play('back'); menu(); } else toHub(); };
-$('#btnBack').addEventListener('click', back); initPage({ music: 'music_menu', back }); menu();
+$('#btnBack').addEventListener('click', back); initPage({ back }); menu();
 window.__game = { get g() { return g; }, EVENTS };

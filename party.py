@@ -1,8 +1,10 @@
-"""Онлайн-комнаты для «Футбола 1 на 1» и «Рисуй и угадывай».
+"""Онлайн-комнаты для футбола, рисования, шахмат и «Камень, ножницы, бумага».
 
-Живут в том же WebSocket, что и «Морской бой», но отдельно от его комнат: сообщения начинаются с p_ и d_.
+Живут в том же WebSocket, что и «Морской бой», но отдельно от его комнат: сообщения начинаются с p_, d_, c_ и r_.
 Футбол сервер только пересылает (матч считает хозяин комнаты).
 Рисование ведёт сам: ход, время, слова и очки. Загаданное слово угадывающим не отправляется.
+В шахматах хранит список ходов и часы, правила проверяют телефоны игроков.
+В «Камне» никому не показывает чужой выбор, пока не выбрали оба.
 """
 import asyncio
 import hmac
@@ -15,18 +17,27 @@ from typing import Awaitable, Callable
 
 log = logging.getLogger("party")
 
-SEATS = {"soccer": 2, "drawduel": 6}  # игра → сколько мест в комнате
+SEATS = {"soccer": 2, "drawduel": 6, "chess": 2, "rps": 2}  # игра → сколько мест в комнате
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # без похожих O/0, I/1
 MAX_ROOMS = 1000
 WAIT_TTL = 20 * 60  # сек жизни комнаты, где ещё не начали
 OVER_TTL = 10 * 60
 OFFLINE_DROP = 40  # сек без связи → место освобождается
+LONG_DROP = {"chess": 120}  # в шахматах можно отвлечься: часы всё равно идут
+OPTIONS = {"chess": ("magic", "classic")}  # варианты игры, первый — обычный
+PHRASES = 8  # готовые фразы, сам текст в webapp/core/party.js
 RATE, BURST = 60, 120  # сообщений в секунду от одного игрока
 
 CHOOSE, DRAW, SHOW = 16, 75, 6  # сек: выбор слова, рисование, показ ответа
 WORD_RE = re.compile(r"^[а-яё][а-яё -]{0,22}[а-яё]$")
 INK_RE = re.compile(r"^#[0-9a-f]{6}$")
 MAX_INK = 40_000  # точек в одном рисунке
+
+CLOCK, PLUS = 600, 3  # шахматы: сек на партию каждому и добавка за ход
+MAX_LOG = 800
+DRAWS = {"stalemate", "fifty", "repeat", "material"}
+PICK, REVEAL, WINS = 12, 3.6, 3  # «Камень»: сек на выбор, показ, побед до конца матча
+BEATS = {"rock": "scissors", "scissors": "paper", "paper": "rock"}
 
 
 def fold(s: str) -> str:
@@ -43,6 +54,19 @@ def near(a: str, b: str) -> bool:
     return a[i + 1:] == b[i + 1:] or a[i + 1:] == b[i:] or a[i:] == b[i + 1:]
 
 
+def chess_act(d) -> dict | None:
+    """Ход или заклинание: берём только известные поля и клетки доски."""
+    def sq(v) -> bool:
+        return type(v) is int and 0 <= v < 64
+    if not isinstance(d, dict):
+        return None
+    if d.get("k") in ("ice", "shield") and sq(d.get("sq")):
+        return {"k": d["k"], "sq": d["sq"]}
+    if d.get("k") == "move" and sq(d.get("from")) and sq(d.get("to")) and d.get("promo") in (None, "q", "r", "b", "n"):
+        return {"k": "move", "from": d["from"], "to": d["to"], "promo": d.get("promo"), "jump": d.get("jump") is True}
+    return None
+
+
 class Seat:
     def __init__(self, uid: int, name: str):
         self.uid = uid
@@ -52,6 +76,7 @@ class Seat:
         self.offline_since: float | None = None
         self.left = False
         self.score = 0
+        self.said = 0.0  # когда последний раз отправлял фразу
 
     @property
     def here(self) -> bool:
@@ -59,9 +84,11 @@ class Seat:
 
 
 class Room:
-    def __init__(self, code: str, game: str, quick: bool = False):
+    def __init__(self, code: str, game: str, quick: bool = False, opt: str = ""):
         self.code = code
         self.game = game
+        self.opt = opt
+        self.result: dict | None = None  # {"win": место или None, "why": причина}
         self.quick = quick
         self.seats: list[Seat] = []
         self.host = 0  # ведущий: начинает игру, в футболе считает матч
@@ -81,6 +108,16 @@ class Room:
         self.guessed: list[int] = []
         self.ink: list[dict] = []
         self.ink_size = 0
+        # шахматы
+        self.log: list[dict] = []
+        self.white = -1  # место, которое играет белыми
+        self.turn = 0  # чьё место ходит
+        self.clock = [0.0, 0.0]
+        self.since = 0.0
+        self.ends: dict[int, str] = {}  # кто какой конец партии увидел
+        self.offer: int | None = None  # кто предложил ничью
+        # «Камень, ножницы, бумага»
+        self.picks: dict[int, str] = {}
 
     def active(self) -> list[int]:
         return [i for i, s in enumerate(self.seats) if s.here]
@@ -101,13 +138,18 @@ class Party:
         if kind == "p_resume":
             await self.on_resume(conn, str(m.get("code", "")).upper(), str(m.get("token", "")))
         elif kind == "p_create":
-            await self.on_create(conn, m.get("game"))
+            await self.on_create(conn, m.get("game"), m.get("opt"))
         elif kind == "p_quick":
-            await self.on_quick(conn, m.get("game"))
+            await self.on_quick(conn, m.get("game"), m.get("opt"))
         elif kind == "p_join":
             await self.on_join(conn, str(m.get("code", "")).strip().upper(), m.get("game"))
         elif not room:
             return
+        elif kind == "p_say":
+            now = time.time()
+            if type(m.get("k")) is int and 0 <= m["k"] < PHRASES and room.phase != "wait" and now - room.seats[me].said > 1:
+                room.seats[me].said = now
+                await self.cast(room, {"t": "p_say", "i": me, "k": m["k"]})
         elif kind == "p_leave":
             await self.leave(room, me)
         elif kind == "p_start":
@@ -121,8 +163,11 @@ class Party:
         elif kind == "p_send" and room.game == "soccer" and room.phase == "play":
             await self.cast(room, {"t": "p_msg", "by": me, "d": m.get("d")}, skip=me)
         elif kind == "p_over" and room.game == "soccer" and room.phase == "play" and me == room.host:
-            room.phase, room.touched = "over", time.time()
-            await self.state(room)
+            await self.over(room)
+        elif room.game == "chess" and room.phase == "play":
+            await self.on_chess(room, me, kind, m)
+        elif room.game == "rps" and room.phase == "play" and kind == "r_pick":
+            await self.on_pick(room, me, m)
         elif room.game == "drawduel" and room.phase == "play":
             if kind == "d_word":
                 await self.on_word(room, me, str(m.get("word", "")))
@@ -144,7 +189,12 @@ class Party:
     def name(self, conn) -> str:
         return self.nick(conn.uid) or conn.name or "Игрок"
 
-    async def new_room(self, conn, game, quick: bool = False) -> Room | None:
+    @staticmethod
+    def option(game, opt) -> str:
+        known = OPTIONS.get(game, ("",))
+        return opt if opt in known else known[0]
+
+    async def new_room(self, conn, game, opt, quick: bool = False) -> Room | None:
         if game not in SEATS:
             return None
         await self.quit(conn)
@@ -154,7 +204,7 @@ class Party:
         code = "".join(random.choices(CODE_ALPHABET, k=6))
         while code in self.rooms:
             code = "".join(random.choices(CODE_ALPHABET, k=6))
-        room = self.rooms[code] = Room(code, game, quick)
+        room = self.rooms[code] = Room(code, game, quick, self.option(game, opt))
         self.sit(conn, room)
         return room
 
@@ -174,22 +224,25 @@ class Party:
         conn.party, conn.seat = room, idx
         room.touched = time.time()
 
-    async def on_create(self, conn, game) -> None:
-        room = await self.new_room(conn, game)
+    async def on_create(self, conn, game, opt) -> None:
+        room = await self.new_room(conn, game, opt)
         if room:
             await self.state(room)
 
-    async def on_quick(self, conn, game) -> None:
+    async def on_quick(self, conn, game, opt) -> None:
+        if not isinstance(game, str) or game not in SEATS:
+            return
+        opt = self.option(game, opt)
         for room in self.rooms.values():
-            if room.quick and room.game == game and room.phase == "wait" and room is not conn.party \
+            if room.quick and room.game == game and room.opt == opt and room.phase == "wait" and room is not conn.party \
                     and any(s.here and s.conn for s in room.seats) and all(s.uid != conn.uid for s in room.seats if s.here):
                 await self.quit(conn)
                 self.sit(conn, room)
                 await self.start(room)
                 return
-        if conn.party and conn.party.quick and conn.party.phase == "wait" and conn.party.game == game:
+        if conn.party and conn.party.quick and conn.party.phase == "wait" and conn.party.game == game and conn.party.opt == opt:
             return
-        room = await self.new_room(conn, game, quick=True)
+        room = await self.new_room(conn, game, opt, quick=True)
         if room:
             await self.state(room)
 
@@ -211,7 +264,7 @@ class Party:
             return
         await self.quit(conn)
         self.sit(conn, room)
-        if room.game == "soccer" and len(room.active()) == 2:
+        if SEATS[room.game] == 2 and len(room.active()) == 2:
             await self.start(room)
         else:
             await self.state(room)
@@ -234,8 +287,15 @@ class Party:
         room.phase = "play"
         room.touched = time.time()
         room.again.clear()
+        room.result = None
         for s in room.seats:
             s.score = 0
+        if room.game == "chess":  # первый раз цвет случайный, в реванше меняемся
+            room.white = 1 - room.white if room.white >= 0 else random.randint(0, 1)
+            room.log, room.ends, room.offer, room.turn = [], {}, None, room.white
+            room.clock, room.since = [float(CLOCK)] * 2, time.time()
+        if room.game == "rps":
+            room.round = 0
         if room.game == "drawduel":
             who = room.active()
             laps = 3 if len(who) == 2 else 2 if len(who) <= 4 else 1
@@ -244,6 +304,17 @@ class Party:
         await self.state(room)
         if room.game == "drawduel":
             await self.next_round(room)
+        elif room.game == "chess":
+            await self.cast(room, self.chess_msg(room))
+            self.wind(room)
+        elif room.game == "rps":
+            await self.next_throw(room)
+
+    async def over(self, room: Room, win: int | None = None, why: str = "") -> None:
+        self.stop_timer(room)
+        room.phase, room.stage, room.touched = "over", "", time.time()
+        room.result = {"win": win, "why": why}
+        await self.state(room)
 
     # ===== выход и потеря связи =====
 
@@ -267,6 +338,7 @@ class Party:
         if room.phase == "play" and len(who) < 2:
             self.stop_timer(room)
             room.phase, room.stage, room.touched = "over", "", time.time()
+            room.result = {"win": who[0], "why": "left"}
         await self.state(room, gone=idx)
         if room.phase == "play" and room.game == "drawduel":
             if idx == room.drawer and room.stage in ("choose", "draw"):
@@ -290,7 +362,7 @@ class Party:
         now = time.time()
         for room in list(self.rooms.values()):
             for idx, s in enumerate(list(room.seats)):
-                if s.here and not s.conn and s.offline_since and now - s.offline_since > (300 if room.phase == "wait" else OFFLINE_DROP):
+                if s.here and not s.conn and s.offline_since and now - s.offline_since > (300 if room.phase == "wait" else LONG_DROP.get(room.game, OFFLINE_DROP)):
                     await self.leave(room, idx)
             ttl = {"wait": WAIT_TTL, "over": OVER_TTL}.get(room.phase)
             if ttl and now - room.touched > ttl and room.code in self.rooms:
@@ -316,11 +388,107 @@ class Party:
         base = {
             "t": "p_room", "code": room.code, "game": room.game, "phase": room.phase, "quick": room.quick,
             "host": room.host, "max": SEATS[room.game], "link": self.link(room.code), "gone": gone, "again": sorted(room.again),
+            "opt": room.opt, "result": room.result,
             "players": [{"i": i, "name": s.name, "on": s.conn is not None, "left": s.left, "score": s.score} for i, s in enumerate(room.seats)],
         }
         for i, s in enumerate(list(room.seats)):
             if s.conn:
                 await s.conn.send({**base, "you": i, "token": s.token})
+
+    # ===== шахматы =====
+
+    def clocks(self, room: Room) -> dict:
+        left = list(room.clock)
+        left[room.turn] -= time.time() - room.since
+        return {"clock": [round(max(0.0, v), 1) for v in left], "turn": room.turn}
+
+    def chess_msg(self, room: Room) -> dict:
+        return {"t": "c_all", "log": room.log, "white": room.white, "opt": room.opt, "offer": room.offer, **self.clocks(room)}
+
+    def wind(self, room: Room) -> None:
+        """Заводит часы того, кто ходит: кончится время — проиграл."""
+        loser = room.turn
+        self.after(room, max(0.0, room.clock[loser] - (time.time() - room.since)), lambda: self.over(room, 1 - loser, "time"))
+
+    async def on_chess(self, room: Room, me: int, kind: str, m: dict) -> None:
+        if kind == "c_act":
+            d = chess_act(m.get("d"))
+            if not d or me != room.turn or m.get("n") != len(room.log):  # повтор после обрыва связи не страшен
+                return
+            now = time.time()
+            room.clock[me] -= now - room.since
+            room.since = now
+            if room.clock[me] <= 0:
+                await self.over(room, 1 - me, "time")
+                return
+            room.log.append(d)
+            room.ends.clear()
+            if d["k"] == "move":
+                room.clock[me] += PLUS
+                room.turn, room.offer = 1 - me, None
+            if len(room.log) >= MAX_LOG:
+                await self.over(room, None, "fifty")
+                return
+            await self.cast(room, {"t": "c_act", "n": len(room.log) - 1, "d": d, "by": me, **self.clocks(room)})
+            self.wind(room)
+        elif kind == "c_sync":
+            await self.tell(room, me, self.chess_msg(room))
+        elif kind == "c_resign":
+            await self.over(room, 1 - me, "resign")
+        elif kind == "c_draw":
+            if room.offer == 1 - me:
+                await self.over(room, None, "agreed")
+            elif room.offer is None:
+                room.offer = me
+                await self.cast(room, {"t": "c_draw", "by": me})
+        elif kind == "c_end" and m.get("n") == len(room.log):
+            st = str(m.get("st", ""))
+            if st == "bad":  # у соперника этот ход не прошёл проверку правил
+                await self.over(room, None, "bad")
+                return
+            room.ends[me] = st
+            both = room.ends.get(0) == room.ends.get(1)
+            if st == "mate" and (both or me == room.turn):  # мат признаёт тот, кому его поставили
+                await self.over(room, 1 - room.turn, "mate")
+            elif st in DRAWS and both:
+                await self.over(room, None, st)
+
+    # ===== камень, ножницы, бумага =====
+
+    def throw_msg(self, room: Room, idx: int) -> dict:
+        return {"t": "r_turn", "n": room.round, "left": round(room.until - time.time(), 1), "time": PICK,
+                "mine": room.picks.get(idx), "ready": sorted(room.picks), "scores": [s.score for s in room.seats]}
+
+    async def next_throw(self, room: Room) -> None:
+        room.round += 1
+        room.stage, room.picks, room.until = "pick", {}, time.time() + PICK
+        for i in room.active():
+            await self.tell(room, i, self.throw_msg(room, i))
+        self.after(room, PICK + 0.6, lambda: self.reveal(room))  # запас на дорогу последнего выбора
+
+    async def on_pick(self, room: Room, me: int, m: dict) -> None:
+        if room.stage != "pick" or m.get("n") != room.round or m.get("m") not in ("rock", "scissors", "paper") or me in room.picks:
+            return
+        room.picks[me] = m["m"]
+        await self.cast(room, {"t": "r_ready", "i": me})
+        if len(room.picks) == 2:
+            await self.reveal(room)
+
+    async def reveal(self, room: Room) -> None:
+        if room.stage != "pick":
+            return
+        room.stage = "show"
+        late = [i for i in (0, 1) if i not in room.picks]
+        for i in late:  # не успел — рука решает сама
+            room.picks[i] = random.choice(tuple(BEATS))
+        a, b = room.picks[0], room.picks[1]
+        win = None if a == b else 0 if BEATS[a] == b else 1
+        if win is not None:
+            room.seats[win].score += 1
+        last = win is not None and room.seats[win].score >= WINS
+        await self.cast(room, {"t": "r_show", "n": room.round, "picks": [a, b], "win": win, "late": late, "last": last,
+                               "scores": [s.score for s in room.seats]})
+        self.after(room, REVEAL, (lambda: self.over(room, win, "score")) if last else (lambda: self.next_throw(room)))
 
     # ===== рисование =====
 
@@ -449,8 +617,14 @@ class Party:
         self.after(room, SHOW if room.word else 3, lambda: self.next_round(room))
 
     async def catch_up(self, room: Room, idx: int) -> None:
-        """Вернувшемуся игроку: на чём сейчас игра и что уже нарисовано."""
-        if room.game != "drawduel" or room.phase != "play":
+        """Вернувшемуся игроку: на чём сейчас игра и что уже было."""
+        if room.phase != "play":
+            return
+        if room.game == "chess":
+            await self.tell(room, idx, self.chess_msg(room))
+        elif room.game == "rps" and room.stage == "pick":
+            await self.tell(room, idx, self.throw_msg(room, idx))
+        if room.game != "drawduel":
             return
         if room.stage == "choose":
             await self.tell(room, idx, self.turn_msg(room))

@@ -222,7 +222,7 @@ addEventListener('keydown', e => {
 $('#btnBack').addEventListener('click', () => { save(); toHub(); });
 addEventListener('pagehide', save);
 
-initPage({ back: () => { save(); toHub(); }, music: 'music_menu' });
+initPage({ back: () => { save(); toHub(); } });
 try {
   const s = JSON.parse(localStorage.getItem(SAVE) || 'null');
   if (s && !s.done && s.puzzle?.length === 81) { S = s; render(); startTimer(); } else newGame(localStorage.getItem('sudoku_level') || 'e');

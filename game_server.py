@@ -1,5 +1,5 @@
 """Онлайн-часть «Морского боя»: аккаунты с никами, друзья, вызовы, поиск соперника и сами бои.
-Комнаты футбола и рисования лежат рядом, в party.py.
+Комнаты остальных онлайн-игр лежат рядом, в party.py.
 
 Один процесс с ботом: aiohttp отдаёт мини-апп (папка webapp) и держит WebSocket /ws.
 Корабли соперника клиенту не отправляются, пока они не потоплены, — подсмотреть нельзя.
@@ -463,7 +463,7 @@ class GameServer:
             return
         if conn.uid is None:
             return
-        if isinstance(kind, str) and kind.startswith(("p_", "d_")):
+        if isinstance(kind, str) and kind.startswith(("p_", "d_", "c_", "r_")):
             await self.party.handle(conn, m)
             return
         if kind == "set_nick":

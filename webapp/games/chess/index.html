@@ -15,6 +15,9 @@
 .rules li { display: flex; gap: 12px; align-items: center; padding: 9px 0; } .rules li + li { border-top: 1px solid var(--line); } .rules b { color: var(--text); } .rules .ic { color: var(--lamp); font-size: 21px; }
 .who { display: flex; align-items: center; gap: 10px; min-height: 48px; } .who img.f { width: 44px; flex: none; } .who b { font-size: 16px; } .who .took { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; } .who .took img { width: 21px; margin-right: -7px; } .who small { font-size: 14px; color: var(--muted); }
 .who.act b { color: var(--lamp); }
+.who.off { opacity: .5; } .who > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.clk { margin-left: auto; padding: 6px 11px; border-radius: 10px; background: var(--wood); border: 1px solid var(--line); font: 400 17px/1.1 var(--display); font-variant-numeric: tabular-nums; } .act .clk { border-color: var(--lamp); color: var(--lamp); } .clk.low { color: var(--bad); border-color: var(--bad); }
+.bub { padding: 6px 11px; border-radius: 12px; background: #f3e6cf; color: #2a1a16; font-size: 15px; font-weight: 600; white-space: nowrap; animation: pop .2s ease; } #btnDraw.ask { background: var(--lamp); color: #2a1407; border-color: transparent; }
 #board { position: relative; width: min(100%, calc(100vh - var(--top) - var(--bottom) - 300px)); min-width: 270px; aspect-ratio: 1; margin: 8px auto; border-radius: 8px; box-shadow: 0 0 0 7px #35231f, 0 0 0 8px var(--line), 0 14px 34px rgba(0, 0, 0, .5); touch-action: manipulation; }
 .sq { position: absolute; width: 12.5%; height: 12.5%; background: #c6a57b; } .sq.d { background: #7b5138; }
 .sq.last::before { content: ''; position: absolute; inset: 0; background: rgba(245, 171, 69, .42); } .sq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(245, 171, 69, .75); }
@@ -31,14 +34,15 @@
 </head>
 <body>
 <div class="page">
-  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title">Шахматы 2.0</h1><button class="round" id="btnUndo" aria-label="Вернуть ход" hidden><i data-icon="undo"></i></button><button class="round" id="btnNew" aria-label="Новая партия" hidden><i data-icon="close"></i></button></div>
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title">Шахматы 2.0</h1><button class="chip" id="btnDraw" hidden>Ничья</button><button class="round" id="btnSay" aria-label="Фразы" hidden><i data-icon="smile"></i></button><button class="round" id="btnUndo" aria-label="Вернуть ход" hidden><i data-icon="undo"></i></button><button class="round" id="btnNew" aria-label="Новая партия" hidden><i data-icon="close"></i></button></div>
   <div id="menu">
     <div class="seg" id="kind"><button data-k="magic">С магией</button><button data-k="classic">Классика</button></div>
     <div class="label">Соперник</div>
     <div class="foes" id="foes"></div>
     <ul class="rules" id="rules"></ul>
-    <div class="stack"><button class="btn btn-primary" id="btnStart">Играть</button><button class="btn btn-second small" id="btnResume" hidden>Продолжить партию</button></div>
+    <div class="stack"><button class="btn btn-primary" id="btnStart">Играть</button><button class="btn btn-second" id="btnNet">С другом онлайн</button><button class="btn btn-second small" id="btnResume" hidden>Продолжить партию</button></div>
   </div>
+  <div id="net" style="display:contents" hidden></div>
   <div id="game" hidden>
     <div class="who" id="whoB"></div><div id="board"></div><div class="who" id="whoW"></div>
     <div class="magic" id="magic"></div><p class="say" id="say"></p>

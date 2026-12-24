@@ -31,5 +31,5 @@ function finish() {
   result({ icon: WHO[best[0]][1], title: best.length > 1 ? 'Ничья!' : `Победил игрок «${WHO[best[0]][0]}»`, sub: best.length > 1 ? best.map(i => WHO[i][0]).join(' и ') : 'Лучший художник и угадайка', stats: [[top, 'очков'], [g.art.filter(a => a.w >= 0).length, 'угадано']], buttons: [{ text: 'Смотреть рисунки', cls: 'btn-primary', onClick: closeResult }, { text: 'Играть ещё', onClick: again }] });
 }
 async function back() { if (!g) return toHub(); if (g.i && !g.done && !(await confirmBox('Закончить игру? Рисунки пропадут.'))) return; menu(); }
-$('#btnBack').addEventListener('click', back); initPage({ music: null, back }); menu();
+$('#btnBack').addEventListener('click', back); initPage({ back }); menu();
 window.__game = { get g() { return g; } };

@@ -94,7 +94,7 @@ const back = () => (n >= 0 ? (sound.play('back'), menu()) : toHub());
 $('#btnBack').addEventListener('click', back);
 $('#btnAgain').addEventListener('click', () => { sound.play('toggle'); play(n); });
 
-initPage({ music: 'music_menu', back });
+initPage({ back });
 try { done = JSON.parse((await store.get(KEY)) || '[]') || []; } catch (e) { done = []; }
 menu();
 S.loop(update, draw);

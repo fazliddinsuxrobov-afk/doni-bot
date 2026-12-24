@@ -13,7 +13,7 @@ export const ICON = {
   heart: '<path d="M12 20S3.5 14.8 3.5 9.2A4.4 4.4 0 0112 7.4a4.4 4.4 0 018.5 1.8C20.5 14.8 12 20 12 20z"/>', coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.5h3.7a1.8 1.8 0 010 3.6h-2.4a1.8 1.8 0 000 3.4h3.7" stroke-width="1.6"/>',
   check: '<path d="M4.5 12.5l5 5L19.5 7"/>', pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>', play: '<path d="M7.5 5l11 7-11 7z"/>', shield: '<path d="M12 3l7.5 2.8v5.4c0 4.7-3 8-7.5 9.8-4.5-1.8-7.5-5.1-7.5-9.8V5.8z"/>', ice: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>', jump: '<path d="M4 18c1.5-9 12-12 16-6"/><path d="M20 6v6h-6"/><circle cx="4" cy="18" r="1.4"/>',
   up: '<path d="M12 20V5M5.5 11.5L12 5l6.500 6.500"/>', boot: '<path d="M6 3.500h6v7.500l7 2.500a2.500 2.500 0 011.500 2.300V18H6z"/><path d="M6 21h14.500M12 7.500H9.500"/>',
-  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', cup: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 5.5H4c0 3 1 4.5 3 5M17 5.5h3c0 3-1 4.5-3 5M12 14v4M8.5 20.5h7"/>',
+  cup: '<path d="M7 4h10v5a5 5 0 01-10 0zM7 5.5H4c0 3 1 4.5 3 5M17 5.5h3c0 3-1 4.5-3 5M12 14v4M8.5 20.5h7"/>',
 };
 export const icon = n => `<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[n]}</svg></span>`;
 // <i data-icon="back"></i> в разметке → svg

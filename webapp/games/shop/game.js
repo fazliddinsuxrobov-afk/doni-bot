@@ -55,6 +55,6 @@ async function evening() {
   result({ icon: broke ? 'sock' : goal ? 'tree' : q.lost > q.served ? 'candle' : 'gift', title: broke ? 'Магазин разорился' : goal ? 'Теперь это торговый дом!' : `День ${day} закончен`, sub: broke ? 'Денег на товар не осталось. Начнём сначала?' : goal ? `Ты заработал ${GOAL} монет. Можно торговать дальше.` : q.lost > q.served ? 'Многие ушли без покупок. Возьми больше разного товара.' : 'Покупатели довольны', lose: broke, record: record && !broke && day > 3,
     stats: [[`+${q.sold}`, 'выручка'], [`−${r}`, 'аренда'], [`${q.served} / ${q.lost}`, 'купили / ушли']], buttons: [{ text: broke ? 'Начать заново' : 'Следующий день', cls: 'btn-primary', onClick: closeResult }, { text: 'Все игры', onClick: toHub }] });
 }
-$('#btnBack').addEventListener('click', () => toHub()); initPage({ music: 'music_menu' });
+$('#btnBack').addEventListener('click', () => toHub()); initPage();
 try { s = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { s = null; } if (!s?.stock) s = fresh(); morning();
 window.__game = { get s() { return s; }, get d() { return d; }, ITEMS };

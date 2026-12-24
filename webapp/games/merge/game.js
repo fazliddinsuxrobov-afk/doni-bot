@@ -213,7 +213,7 @@ $('#btnNew').addEventListener('click', async () => {
   newGame();
 });
 
-initPage({ music: 'music_menu' });
+initPage();
 best = (await getBest('merge')) || 0;
 try {
   const s = JSON.parse(localStorage.getItem(SAVE) || 'null');

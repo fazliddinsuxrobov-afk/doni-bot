@@ -83,6 +83,6 @@ function over(r) {
 async function back() { if (view === 'menu' || view === 'load') { P.close(); return toHub(); } if (['choose', 'draw', 'end'].includes(view) && !(await confirmBox('Выйти из игры? Остальные продолжат без тебя.'))) return; sound.play('back'); P.leave(); menu(); }
 // клавиатура: лист ужимается, чтобы рисунок и поле ввода были видны вместе
 const vv = window.visualViewport; const fitKb = () => { const h = vv ? vv.height : innerHeight, kb = innerHeight - h > 120 || (h < 480 && document.activeElement?.id === 'tx'); page.style.setProperty('--vh', `${h}px`); page.classList.toggle('kb', kb && view === 'draw'); if (kb) scrollTo(0, 0); }; vv?.addEventListener('resize', fitKb); addEventListener('resize', fitKb);
-$('#btnBack').addEventListener('click', back); initPage({ music: null, back });
+$('#btnBack').addEventListener('click', back); initPage({ back });
 if (P.enter()) { show('load'); app.innerHTML = `<div class="center">${img('win-drawduel', 'pic wob')}<h2>Подключаемся</h2></div>`; } else menu();
 window.__game = { P, get T() { return T; }, get view() { return view; }, get pd() { return pd; } };

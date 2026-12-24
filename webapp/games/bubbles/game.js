@@ -175,7 +175,7 @@ cv.addEventListener('pointerup', () => { if (aim != null) shoot(aim); aim = null
 cv.addEventListener('pointercancel', () => { aim = null; });
 $('#btnBack').addEventListener('click', toHub);
 
-initPage({ music: 'music_menu' });
+initPage();
 best = (await getBest('bubbles')) || 0;
 let s0 = null; try { s0 = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { /* нет сохранения */ }
 score = s0?.score || 0;

@@ -103,7 +103,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && s?.
 async function back() { if (!s) return toHub(); if (s.wave && !s.over && !(await confirmBox('Выйти? Эта партия закончится.'))) return; sound.play('back'); menu(); }
 $('#btnBack').addEventListener('click', back);
 
-initPage({ music: 'music_menu', back });
+initPage({ back });
 menu();
 S.loop(update, draw);
 window.__game = { get s() { return s; }, S, D, play };

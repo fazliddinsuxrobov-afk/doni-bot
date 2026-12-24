@@ -45,7 +45,7 @@ const store = {
 const blankStats = () => ({ g: 0, w: 0, streak: 0, best: 0 });
 const S = {
   screen: null, sheet: null, modal: null, viewing: false,
-  prefs: { lang: null, sfx: true, music: true, diff: 'mid' },
+  prefs: { lang: null, sfx: true, diff: 'mid' },
   stats: { easy: blankStats(), mid: blankStats(), hard: blankStats() },
   mode: null, gid: 0, diff: 'mid',
   my: null, foe: null, turn: 'me', busy: false, over: false, ready: false,
@@ -126,7 +126,6 @@ function showScreen(name) {
   S.screen = name;
   for (const id of ['menu', 'setup', 'battle', 'online']) $('#' + id).classList.toggle('on', id === name);
   $('#emoteBar').hidden = true;
-  audio.setTrack(name === 'setup' || name === 'battle' ? 'battle' : 'menu');
   world.menuFireworks = name === 'menu';
   updateBack();
   requestAnimationFrame(updateInsets);
@@ -1144,13 +1143,6 @@ function bindUI() {
     renderToggles();
     savePrefs();
   });
-  on('#btnMusic', () => {
-    S.prefs.music = !S.prefs.music;
-    audio.setMusic(S.prefs.music);
-    audio.play('toggle');
-    renderToggles();
-    savePrefs();
-  });
   on('#btnLang', () => {
     S.prefs.lang = getLang() === 'ru' ? 'uz' : 'ru';
     setLang(S.prefs.lang);
@@ -1221,7 +1213,6 @@ function bindUI() {
 function renderToggles() {
   $('#btnSound').innerHTML = icon(S.prefs.sfx ? 'sound' : 'mute');
   $('#btnSound').classList.toggle('off', !S.prefs.sfx);
-  $('#btnMusic').classList.toggle('off', !S.prefs.music);
 }
 
 function initTelegram() {
@@ -1257,7 +1248,6 @@ async function boot() {
   const userLang = tg?.initDataUnsafe?.user?.language_code;
   setLang(S.prefs.lang || (userLang === 'uz' ? 'uz' : 'ru'));
   audio.setSfx(S.prefs.sfx);
-  audio.setMusic(S.prefs.music);
   try {
     world = new World($('#gl'));
   } catch (e) {

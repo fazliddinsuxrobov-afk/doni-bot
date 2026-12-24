@@ -12,12 +12,12 @@ const READY = [
   { id: 'merge', name: 'Снежный ком', desc: 'Сдвигай и соединяй до 2048', best: b => b.merge && `Рекорд: ${b.merge}` },
   { id: 'flyer', name: 'Летучий снеговик', desc: 'Проскочи между льдинами', best: b => b.flyer && `Рекорд: ${b.flyer}` },
   { id: 'sudoku', name: 'Судоку', desc: 'Три уровня сложности', best: b => b['sudoku:m'] != null && `Рекорд: ${fmtTime(b['sudoku:m'])}` },
-  { id: 'rps', big: true, name: 'Камень, ножницы, бумага', desc: 'Обыграй Деда Мороза', best: b => b.rps && `Серия побед: ${b.rps}` },
+  { id: 'rps', big: true, name: 'Камень, ножницы, бумага', desc: 'С Дедом Морозом или с другом онлайн', best: b => b.rps && `Серия побед: ${b.rps}` },
   { id: 'bubbles', name: 'Ёлочные шары', desc: 'Собирай по три и сбивай', best: b => b.bubbles && `Пройден уровень ${b.bubbles}` },
   { id: 'rope', name: 'Подарок на нитке', desc: 'Режь нитки, лови звёзды', best: b => b.rope && `Собрано ${plural(b.rope, 'звезда', 'звезды', 'звёзд')}` },
   { id: 'jigsaw', name: 'Пазлы', desc: 'Шесть зимних картинок', best: b => b.jigsaw && `Собрано картинок: ${b.jigsaw}` },
   { id: 'defense', name: 'Защита ёлки', desc: 'Не пусти проказников', best: b => b.defense && `Лучшая волна: ${b.defense}` },
-  { id: 'chess', big: true, name: 'Шахматы 2.0', desc: 'С магией: лёд, щит и прыжок', best: b => b.chess && `Побед: ${b.chess}` },
+  { id: 'chess', big: true, name: 'Шахматы 2.0', desc: 'С магией. С ботом или с другом онлайн', best: b => b.chess && `Побед: ${b.chess}` },
   { id: 'shop', name: 'Магазин', desc: 'Закупай, продавай, богатей', best: b => b.shop > 60 && `Рекорд: ${plural(b.shop, 'монета', 'монеты', 'монет')}` },
   { id: 'life', name: 'Симулятор жизни', desc: 'От пелёнок до мемуаров', best: b => b.life && `Лучшая жизнь: ${b.life}` },
   { id: 'words', name: 'Цепочка слов', desc: 'На последнюю букву', best: b => b.words && `Рекорд: ${plural(b.words, 'слово', 'слова', 'слов')}` },
@@ -49,7 +49,7 @@ function countdown() {
   $('#cd').textContent = `До Нового года ${d ? `${plural(d, 'день', 'дня', 'дней')} ` : ''}${p(Math.floor(r / 3600))}:${p(Math.floor((r % 3600) / 60))}:${p(r % 60)}`;
 }
 
-initPage({ back: null, music: 'music_menu', theme: '#0b0a11' });
+initPage({ back: null, theme: '#0b0a11' });
 bindSoundButtons();
 build();
 showBests();

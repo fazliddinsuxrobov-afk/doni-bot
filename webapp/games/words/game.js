@@ -43,5 +43,5 @@ function hint() { if (!g || g.busy || g.over || !g.hints) return; const w = pick
 async function end(o) { g.over = true; clearInterval(tick); $('#inp').blur(); const n = g.chain.length - 1, r = await saveBest('words', n); result({ ...o, record: r.record, stats: [[n, 'слов в цепочке'], [r.best, 'рекорд']], buttons: [{ text: 'Ещё раз', cls: 'btn-primary', onClick: start }, { text: 'Сменить соперника', onClick: menu }] }); }
 const win = () => end({ icon: 'star', title: 'Ты победил!', sub: `${FOES[foe][0]} не знает слова на «${g.letter.toUpperCase()}»` });
 function lose() { const ex = pick(options()), two = foe === 'two'; end({ icon: two ? 'star' : FOES[foe][1], title: two ? `Победил игрок ${2 - g.turn}` : 'Время вышло', sub: ex ? `Подошло бы слово «${ex}»` : 'Буква попалась трудная', lose: !two }); }
-const back = () => (g ? (sound.play('back'), menu()) : toHub()); $('#btnBack').addEventListener('click', back); initPage({ music: 'music_menu', back }); menu();
+const back = () => (g ? (sound.play('back'), menu()) : toHub()); $('#btnBack').addEventListener('click', back); initPage({ back }); menu();
 window.__game = { get g() { return g; }, options, say };

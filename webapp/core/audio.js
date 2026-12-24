@@ -1,6 +1,7 @@
-// Общий звук для всех игр: эффекты через WebAudio, фоновая музыка с плавным включением.
+// Общий звук для всех игр: короткие эффекты через WebAudio. Музыки нет. Сами звуки делает tools/sfx/make.py.
 const BASE = new URL('../sfx/', import.meta.url).href;
-const KEY_SFX = 'arcade_sfx', KEY_MUSIC = 'arcade_music';
+const SFX_V = 2; // поднять, если звуки поменялись: файлы лежат в памяти телефона неделю
+const KEY_SFX = 'arcade_sfx';
 const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v === '1'; } catch (e) { return d; } };
 
 class Sound {
@@ -10,13 +11,9 @@ class Sound {
     this.buf = {};
     this.asked = new Set();
     this.sfxOn = ls(KEY_SFX, true);
-    this.musicOn = ls(KEY_MUSIC, true);
-    this.track = null;
-    this.el = null;
-    this.gain = null;
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
-      if (document.hidden) { this.ctx.suspend(); this.el?.pause(); } else { this.ctx.resume(); this.applyMusic(); }
+      if (document.hidden) this.ctx.suspend(); else this.ctx.resume();
     });
   }
 
@@ -24,7 +21,7 @@ class Sound {
     for (const n of names) {
       if (this.asked.has(n)) continue;
       this.asked.add(n);
-      fetch(`${BASE}${n}.m4a`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => {
+      fetch(`${BASE}${n}.m4a?v=${SFX_V}`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => {
         if (!b) return;
         this.raw[n] = b;
         if (this.ctx) this.decode(n);
@@ -49,7 +46,6 @@ class Sound {
       Object.keys(this.raw).forEach(n => this.decode(n));
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
-    this.applyMusic();
   }
 
   play(name, { vol = 1, rate = 1, vary = 0.05, delay = 0 } = {}) {
@@ -58,38 +54,12 @@ class Sound {
     src.buffer = this.buf[name];
     src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);
     const g = this.ctx.createGain();
-    g.gain.value = vol;
+    g.gain.value = Math.sqrt(vol); // звуки и так мягкие: тихие не должны пропадать совсем
     src.connect(g).connect(this.out);
     src.start(this.ctx.currentTime + delay);
   }
 
   setSfx(on) { this.sfxOn = on; try { localStorage.setItem(KEY_SFX, on ? '1' : '0'); } catch (e) { /* нет хранилища */ } }
-  setMusic(on) { this.musicOn = on; try { localStorage.setItem(KEY_MUSIC, on ? '1' : '0'); } catch (e) { /* нет хранилища */ } this.applyMusic(); }
-
-  // Фоновая музыка: имя файла из sfx (music_menu, music_battle)
-  music(name, vol = 0.25) { this.track = name; this.trackVol = vol; this.applyMusic(); }
-
-  applyMusic() {
-    if (!this.ctx || document.hidden) return;
-    const want = this.musicOn && this.track;
-    if (want && (!this.el || this.el.dataset.name !== this.track)) {
-      if (this.el) this.el.pause();
-      this.el = new Audio(`${BASE}${this.track}.m4a`);
-      this.el.dataset.name = this.track;
-      this.el.loop = true;
-      this.el.crossOrigin = 'anonymous';
-      this.gain = this.ctx.createGain();
-      this.gain.gain.value = 0;
-      try { this.ctx.createMediaElementSource(this.el).connect(this.gain).connect(this.ctx.destination); } catch (e) { this.el.volume = 0.25; }
-    }
-    if (!this.el) return;
-    const now = this.ctx.currentTime;
-    this.gain.gain.cancelScheduledValues(now);
-    this.gain.gain.setValueAtTime(this.gain.gain.value, now);
-    this.gain.gain.linearRampToValueAtTime(want ? this.trackVol : 0, now + 1);
-    if (want) this.el.play().catch(() => {});
-    else { const el = this.el; setTimeout(() => { if (!(this.musicOn && this.track)) el.pause(); }, 1100); }
-  }
 }
 
 export const sound = new Sound();

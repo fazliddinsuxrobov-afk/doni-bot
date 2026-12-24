@@ -40,5 +40,5 @@ async function done(k, log) {
   app.onclick = e => { const q = e.target.closest('button'); if (!q) return; sound.play('confirm'); if (q.id === 'go') ready(k); else menu(); };
 }
 const back = () => { if (run) { stop(); menu(); } else if ($('#title').textContent !== 'Кто я?') { sound.play('back'); menu(); } else toHub(); };
-$('#btnBack').addEventListener('click', back); initPage({ music: null, back }); menu();
+$('#btnBack').addEventListener('click', back); initPage({ back }); menu();
 window.__game = { get run() { return run; } };

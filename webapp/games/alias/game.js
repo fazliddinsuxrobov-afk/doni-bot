@@ -35,5 +35,5 @@ function review() {
 }
 function finish(top) { const i = g.score.indexOf(top); ready(); result({ icon: TEAMS[i][1], title: `${TEAMS[i][0]} победили!`, stats: g.score.map((s, k) => [s, TEAMS[k][0]]).slice(0, 4), buttons: [{ text: 'Реванш', cls: 'btn-primary', onClick: () => { g.score.fill(0); g.team = 0; ready(); } }, { text: 'Настройки', onClick: menu }] }); }
 async function back() { if (!g) return toHub(); if (g.score.some(Boolean) && !(await confirmBox('Закончить игру? Счёт пропадёт.'))) return; $('#title').textContent = 'Объясни слово'; menu(); }
-$('#btnBack').addEventListener('click', back); initPage({ music: null, back }); menu();
+$('#btnBack').addEventListener('click', back); initPage({ back }); menu();
 window.__game = { get g() { return g; }, cfg };

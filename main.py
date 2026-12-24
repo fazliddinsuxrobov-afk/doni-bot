@@ -73,12 +73,13 @@ async def cmd_start_invite(message: Message, command: CommandObject) -> None:
     )
 
 
-PARTY = {"soccer": ("футбол 1 на 1", "Выйти на поле"), "drawduel": ("«Рисуй и угадывай»", "Рисовать")}
+PARTY = {"soccer": ("футбол 1 на 1", "Выйти на поле"), "drawduel": ("«Рисуй и угадывай»", "Рисовать"),
+         "chess": ("шахматы", "Сесть за доску"), "rps": ("«Камень, ножницы, бумага»", "Принять вызов")}
 
 
 @dp.message(CommandStart(deep_link=True, magic=F.args.regexp(r"^p_[A-Za-z0-9]{6}$")))
 async def cmd_start_party(message: Message, command: CommandObject) -> None:
-    """Приглашение в футбол или рисование: t.me/<бот>?start=p_КОД."""
+    """Приглашение в онлайн-игру из party.py: t.me/<бот>?start=p_КОД."""
     code = command.args[2:].upper()
     found = game.party.invite(code)
     if found is None:
@@ -100,8 +101,9 @@ async def cmd_start(message: Message) -> None:
     await message.answer(
         f"Привет, <b>{escape(message.from_user.full_name)}</b>! 🎄\n\n"
         "Это <b>Игротека</b> — новогодний сборник игр 🎮\n\n"
-        "👥 С друзьями онлайн: 🚢 <b>Морской бой</b>, ⚽ <b>Футбол 1 на 1</b>, 🎨 <b>Рисуй и угадывай</b>\n"
-        "🧩 Для себя: шахматы с магией, ёлочные шары, защита ёлки, пазлы, судоку и другие\n"
+        "👥 С друзьями онлайн: 🚢 <b>Морской бой</b>, ⚽ <b>Футбол 1 на 1</b>, "
+        "♟ <b>Шахматы</b>, 🎨 <b>Рисуй и угадывай</b>, ✊ <b>Камень, ножницы, бумага</b>\n"
+        "🧩 Для себя: ёлочные шары, защита ёлки, пазлы, судоку и другие\n"
         "🎉 Для компании: «Объясни слово», «Кто я?», «Нарисуй за 30 секунд»\n\n"
         "Жми на кнопку, чтобы начать 👇",
         reply_markup=play_kb(),

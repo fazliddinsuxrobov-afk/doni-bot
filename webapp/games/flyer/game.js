@@ -204,7 +204,7 @@ addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'ArrowU
 addEventListener('resize', () => { resize(); if (state !== 'play') reset(); });
 $('#btnBack').addEventListener('click', toHub);
 
-initPage({ music: 'music_menu', theme: '#060814' });
+initPage({ theme: '#060814' });
 resize();
 reset();
 best = (await getBest('flyer')) || 0;
