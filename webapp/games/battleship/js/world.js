@@ -1,5 +1,5 @@
 // 3D-мир: ночное море с северным сиянием, снег, два поля, корабли, камера и эффекты.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js';
 import { createShip, setCharred, animateMaterials, snowflakeGeometry, debrisGeometry, labelSprite, createIsland, MAT } from './models.js';
 import { FX } from './fx.js';
 import { N, X, Y, cellsOf } from './logic.js';

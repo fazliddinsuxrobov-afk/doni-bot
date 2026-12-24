@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#071229">
+<title>Судоку</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.info { display: flex; justify-content: center; gap: 8px; margin: 2px 0 10px; }
+.grid { width: min(100%, 440px, calc(100vh - 330px)); min-width: 280px; aspect-ratio: 1; margin: 0 auto; display: grid; grid-template-columns: repeat(9, 1fr);
+  background: #f4f9ff; border-radius: 14px; overflow: hidden; border: 3px solid #1c2f5e; box-shadow: 0 16px 40px rgba(0,0,0,.4); user-select: none; -webkit-user-select: none; }
+.cell { position: relative; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #2456b8; font-size: clamp(16px, 5.4vw, 26px);
+  border-right: 1px solid #c4d4ea; border-bottom: 1px solid #c4d4ea; background: #fff; cursor: pointer; transition: background .12s; }
+.cell:nth-child(9n) { border-right: none; }
+.cell:nth-child(9n+3), .cell:nth-child(9n+6) { border-right: 2.5px solid #1c2f5e; }
+.cell:nth-child(n+19):nth-child(-n+27), .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2.5px solid #1c2f5e; }
+.cell:nth-child(n+73) { border-bottom: none; }
+.cell.given { color: #13213f; font-weight: 800; }
+.cell.peer { background: #e6f0ff; }
+.cell.same { background: #c9dcff; }
+.cell.sel { background: #9fc2ff; }
+.cell.bad { color: #e63946; background: #ffe3e7; }
+.cell.flash { animation: cflash .5s ease; }
+@keyframes cflash { 50% { background: #b8f5cf; } }
+.notes { position: absolute; inset: 2px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); font-size: clamp(8px, 2.2vw, 11px); color: #5b6f94; font-weight: 600; }
+.notes span { display: flex; align-items: center; justify-content: center; }
+.tools { display: flex; justify-content: center; gap: 8px; margin: 12px auto 8px; max-width: 440px; }
+.tool { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; position: relative; }
+.tool b { font-size: 20px; }
+.tool.on { background: linear-gradient(180deg, #4cc9f0, #2a86c8); border-color: transparent; }
+.tool .badge { position: absolute; top: 4px; right: 10px; font-size: 11px; background: var(--red); border-radius: 8px; padding: 0 5px; }
+.pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; max-width: 440px; margin: 0 auto; }
+.pad button { aspect-ratio: .8; border: none; border-radius: 12px; background: linear-gradient(180deg, #ffffff, #dcebff); color: #1c2f5e; font: inherit; font-weight: 800; font-size: clamp(18px, 5.6vw, 26px);
+  box-shadow: 0 4px 0 #8fb3e0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.pad button small { font-size: 10px; color: #6b7fa6; font-weight: 600; margin-top: 2px; }
+.pad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8fb3e0; }
+.pad button.done { opacity: .3; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="page">
+  <div class="topbar">
+    <button class="round" id="btnBack">←</button>
+    <div class="title">🔢 Судоку</div>
+    <div class="chip">⏱ <span id="time">0:00</span></div>
+  </div>
+  <div class="seg" id="levels"><button data-l="e">Лёгкий</button><button data-l="m">Средний</button><button data-l="h">Сложный</button></div>
+  <div class="info"><div class="chip">❌ Ошибки: <span id="mist">0/3</span></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="tools">
+    <button class="tool" id="tUndo"><b>↶</b>Отмена</button>
+    <button class="tool" id="tErase"><b>⌫</b>Стереть</button>
+    <button class="tool" id="tNotes"><b>✏️</b>Заметки</button>
+    <button class="tool" id="tHint"><b>💡</b>Подсказка<span class="badge" id="hints">3</span></button>
+  </div>
+  <div class="pad" id="pad"></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

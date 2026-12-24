@@ -1,5 +1,5 @@
 // Частицы и эффекты: выстрел, взрыв, всплеск, огонь, дым, фейерверки, тряска камеры.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const col = hex => new THREE.Color(hex);

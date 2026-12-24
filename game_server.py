@@ -374,24 +374,35 @@ class GameServer:
 
     def app(self) -> web.Application:
         app = web.Application()
-        app.router.add_get("/", self.index)
-        app.router.add_get("/index.html", self.index)
         app.router.add_get("/ws", self.ws_handler)
         app.router.add_get("/health", lambda r: web.Response(text="ok"))
-        for folder in ("js", "vendor", "sfx"):
-            app.router.add_static(f"/{folder}/", WEBAPP / folder)
+        app.router.add_get("/{path:.*}", self.static)
         app.on_response_prepare.append(self._cache_headers)
         return app
 
     @staticmethod
     async def _cache_headers(request: web.Request, response: web.StreamResponse) -> None:
-        if request.path.startswith(("/sfx/", "/vendor/")):
+        if request.path.startswith(("/sfx/", "/vendor/")) and response.status == 200:
             response.headers["Cache-Control"] = "public, max-age=604800"
         elif request.path != "/ws":
             response.headers["Cache-Control"] = "no-cache"
 
-    async def index(self, request: web.Request) -> web.StreamResponse:
-        return web.FileResponse(WEBAPP / "index.html")
+    async def static(self, request: web.Request) -> web.StreamResponse:
+        """Файлы мини-аппа: каталог игр и сами игры (games/<id>/). Папка → её index.html."""
+        root = WEBAPP.resolve()
+        rel = request.match_info["path"]
+        try:
+            path = (root / rel).resolve()
+            path.relative_to(root)
+        except (ValueError, OSError):
+            raise web.HTTPNotFound()
+        if path.is_dir():
+            if rel and not rel.endswith("/"):
+                raise web.HTTPFound(f"/{rel}/" + (f"?{request.query_string}" if request.query_string else ""))
+            path = path / "index.html"
+        if not path.is_file() or any(part.startswith(".") for part in path.relative_to(root).parts):
+            raise web.HTTPNotFound()
+        return web.FileResponse(path)
 
     async def start(self, host: str, port: int) -> web.AppRunner:
         runner = web.AppRunner(self.app(), access_log=None)

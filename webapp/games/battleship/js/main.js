@@ -171,8 +171,13 @@ function closeModal(id = S.modal) {
 
 function updateBack() {
   if (!tgv('6.1')) return;
-  const home = S.screen === 'menu' && !S.sheet && !S.modal;
-  try { home ? tg.BackButton.hide() : tg.BackButton.show(); } catch (e) { /* старый Telegram */ }
+  try { tg.BackButton.show(); } catch (e) { /* старый Telegram */ }
+}
+
+// В общий каталог игр
+function toHub() {
+  audio.play('back');
+  location.href = new URL('../../', location.href).pathname;
 }
 
 function goBack() {
@@ -182,6 +187,7 @@ function goBack() {
   if (S.modal === 'result') return leaveToMenu();
   if (S.screen === 'online') return toMenu();
   if (S.screen === 'setup' || S.screen === 'battle') return askLeave();
+  if (S.screen === 'menu') return toHub();
 }
 
 // ---------- меню ----------
@@ -1117,6 +1123,7 @@ function bindUI() {
   }, { capture: true });
   const on = (sel, fn) => $(sel).addEventListener('click', fn);
 
+  on('#btnHub', toHub);
   on('#btnBot', () => { renderBotStats(); openSheet('botSheet'); });
   $$('.diff').forEach(b => b.addEventListener('click', () => {
     S.prefs.diff = b.dataset.diff;

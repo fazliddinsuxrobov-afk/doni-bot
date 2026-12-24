@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#071229">
+<title>Найди пары</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.board { display: grid; gap: 10px; width: 100%; max-width: 460px; margin: 8px auto 0; perspective: 900px; }
+.c { position: relative; aspect-ratio: 3 / 4; border-radius: 14px; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); animation: deal .45s ease backwards; }
+.c.open, .c.done { transform: rotateY(180deg); }
+.c .f, .c .b { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.c .b { background: repeating-linear-gradient(45deg, #d0213f 0 9px, #e83a55 9px 18px); box-shadow: inset 0 0 0 3px rgba(255,255,255,.85), 0 6px 14px rgba(0,0,0,.35);
+  display: flex; align-items: center; justify-content: center; }
+.c .b::after { content: '❄'; font-size: 26px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.3); }
+.c .f { transform: rotateY(180deg); background: linear-gradient(160deg, #ffffff, #dcefff); box-shadow: 0 6px 14px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+.c .f svg { width: 78%; height: 78%; }
+.c.done .f { animation: glow 1s ease; box-shadow: 0 0 0 3px #3ef07f, 0 0 22px rgba(62, 240, 127, .6); }
+.c.miss .f { animation: fshake .4s ease; }
+@keyframes deal { from { opacity: 0; transform: translateY(30px) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes glow { 0%, 100% { transform: rotateY(180deg) scale(1); } 40% { transform: rotateY(180deg) scale(1.08); } }
+@keyframes fshake { 0%, 100% { transform: rotateY(180deg); } 25% { transform: rotateY(180deg) translateX(-6px); } 75% { transform: rotateY(180deg) translateX(6px); } }
+.combo { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 44px; font-weight: 900; color: var(--gold); pointer-events: none; z-index: 30;
+  text-shadow: 0 4px 0 rgba(0,0,0,.3), 0 0 20px rgba(255, 209, 102, .7); animation: combo .9s ease forwards; }
+@keyframes combo { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.5); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="page">
+  <div class="topbar">
+    <button class="round" id="btnBack">←</button>
+    <div class="title">🃏 Найди пары</div>
+    <div class="chip">⏱ <span id="time">0:00</span></div>
+    <div class="chip">👆 <span id="moves">0</span></div>
+  </div>
+  <div class="seg" id="levels">
+    <button data-l="e">Лёгкий</button><button data-l="m">Средний</button><button data-l="h">Сложный</button>
+  </div>
+  <div class="board" id="board"></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

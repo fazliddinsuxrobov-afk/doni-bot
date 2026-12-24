@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#071229">
+<title>Камень, ножницы, бумага</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.page { display: flex; flex-direction: column; min-height: 100vh; }
+.who { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); }
+.who .ava { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(160deg, #ff6b6b, #c62839); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+.who.me .ava { background: linear-gradient(160deg, #4cc9f0, #2a6fc8); }
+.who .nm { flex: 1; font-weight: 800; font-size: 17px; }
+.who .nm small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+.pips { display: flex; gap: 6px; }
+.pips i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.3); }
+.pips i.on { background: var(--gold); border-color: #fff3c4; box-shadow: 0 0 10px rgba(255, 209, 102, .8); }
+.arena { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 260px; position: relative; }
+.hand { width: min(34vw, 150px); aspect-ratio: 1; filter: drop-shadow(0 10px 12px rgba(0,0,0,.35)); }
+.hand.top { transform: rotate(180deg); }
+.hand.shake { animation: shakeHand .36s ease-in-out 3; }
+.hand.top.shake { animation-name: shakeHandTop; }
+.hand.reveal { animation: revealHand .35s cubic-bezier(.3, 1.6, .5, 1); }
+.hand.top.reveal { animation-name: revealTop; }
+@keyframes shakeHand { 50% { transform: translateY(-26px) rotate(-8deg); } }
+@keyframes shakeHandTop { 0%, 100% { transform: rotate(180deg); } 50% { transform: rotate(180deg) translateY(-26px) rotate(-8deg); } }
+@keyframes revealHand { from { transform: scale(.6); } }
+@keyframes revealTop { from { transform: rotate(180deg) scale(.6); } to { transform: rotate(180deg); } }
+.hand.lose { opacity: .45; filter: grayscale(.6); }
+.hand.win { filter: drop-shadow(0 0 18px rgba(255, 209, 102, .9)); }
+.verdict { min-height: 44px; font-size: 26px; font-weight: 900; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.verdict.pop { animation: pop .35s ease; }
+.verdict.good { color: #6dffa8; } .verdict.bad { color: #ff8095; } .verdict.draw { color: var(--gold); }
+.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.pick { border: none; border-radius: 20px; padding: 10px 6px 8px; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.22);
+  color: var(--text); font: inherit; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .1s; }
+.pick svg { width: 64px; height: 64px; }
+.pick:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.pick:disabled { opacity: .5; }
+.foot { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="page">
+  <div class="topbar">
+    <button class="round" id="btnBack">←</button>
+    <div class="title">✊ Камень, ножницы, бумага</div>
+  </div>
+  <div class="who"><div class="ava">🎅</div><div class="nm">Дед Мороз<small id="taunt">Ну что, сыграем до трёх побед?</small></div><div class="pips" id="pipsBot"></div></div>
+  <div class="arena">
+    <svg class="hand top" id="handBot" viewBox="0 0 100 100"></svg>
+    <div class="verdict" id="verdict">Выбирай!</div>
+    <svg class="hand" id="handMe" viewBox="0 0 100 100"></svg>
+  </div>
+  <div class="who me"><div class="ava">🧒</div><div class="nm">Ты<small id="streak">Серия побед: 0</small></div><div class="pips" id="pipsMe"></div></div>
+  <div class="picks" id="picks">
+    <button class="pick" data-m="rock"><svg viewBox="0 0 100 100" data-art="rock"></svg>Камень</button>
+    <button class="pick" data-m="scissors"><svg viewBox="0 0 100 100" data-art="scissors"></svg>Ножницы</button>
+    <button class="pick" data-m="paper"><svg viewBox="0 0 100 100" data-art="paper"></svg>Бумага</button>
+  </div>
+  <div class="foot">Камень тупит ножницы, ножницы режут бумагу, бумага заворачивает камень.</div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

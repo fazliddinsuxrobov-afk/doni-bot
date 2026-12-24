@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#071229">
+<title>Снежный ком</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.scores { display: flex; gap: 10px; justify-content: center; margin: 4px 0 12px; }
+.score { min-width: 104px; padding: 8px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); text-align: center; position: relative; }
+.score small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.score b { font-size: 24px; font-weight: 900; }
+.plus { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); color: var(--gold); font-weight: 900; font-size: 18px; pointer-events: none; animation: plus .8s ease forwards; }
+@keyframes plus { to { opacity: 0; transform: translate(-50%, -34px); } }
+.wrap { --gap: 10px; position: relative; width: min(100%, 420px, calc(100vh - 290px)); margin: 0 auto; aspect-ratio: 1; padding: var(--gap); border-radius: 22px;
+  background: linear-gradient(160deg, rgba(120, 180, 255, .28), rgba(40, 80, 150, .4)); border: 1px solid rgba(200, 230, 255, .3); box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.2);
+  touch-action: none; user-select: none; -webkit-user-select: none; }
+.cells, .tiles { position: absolute; inset: var(--gap); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: var(--gap); }
+.cells div { border-radius: 14px; background: rgba(8, 20, 48, .45); box-shadow: inset 0 3px 8px rgba(0,0,0,.25); }
+.tiles { display: block; }
+.t { position: absolute; width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4); left: 0; top: 0;
+  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap)))); transition: transform .11s ease-out; z-index: 1; }
+.t.dead { z-index: 0; }
+.t i { position: absolute; inset: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-style: normal;
+  background: var(--bg); color: var(--fg, #fff); box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.35), 0 4px 10px rgba(0,0,0,.3); overflow: hidden; }
+.t i::before { content: ''; position: absolute; left: 8%; right: 8%; top: -6px; height: 14px; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: rgba(255,255,255,.85); opacity: var(--cap, 0); }
+.t em { font-style: normal; font-size: calc(var(--s) * .3); line-height: 1; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+.t b { font-weight: 900; font-size: calc(var(--s) * var(--fs, .3)); line-height: 1.05; text-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.t.new i { animation: spawn .18s ease-out; }
+.t.pop i { animation: pop2 .2s ease-out; }
+@keyframes spawn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop2 { 50% { transform: scale(1.16); } }
+.controls { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.hint { text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="page">
+  <div class="topbar">
+    <button class="round" id="btnBack">←</button>
+    <div class="title">☃️ Снежный ком</div>
+  </div>
+  <div class="scores">
+    <div class="score" id="scoreBox"><small>Счёт</small><b id="score">0</b></div>
+    <div class="score"><small>Рекорд</small><b id="best">0</b></div>
+  </div>
+  <div class="wrap" id="wrap">
+    <div class="cells"></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+  <div class="controls">
+    <button class="btn btn-glass small" id="btnUndo">↶ Назад <span id="undos"></span></button>
+    <button class="btn btn-primary small snowcap" id="btnNew">Новая игра</button>
+  </div>
+  <div class="hint">Свайпай, чтобы сдвигать. Одинаковые снежки слипаются в ком побольше.</div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

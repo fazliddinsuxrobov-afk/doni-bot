@@ -1,7 +1,8 @@
 // Звук: эффекты через WebAudio (с вариациями высоты), музыка — с плавной сменой треков.
 const SFX = ['click', 'select', 'toggle', 'confirm', 'error', 'drop', 'rotate', 'back', 'open',
   'fire', 'splash', 'hit', 'sunk', 'fw1', 'fw2', 'fw3', 'win', 'lose', 'notify'];
-const MUSIC = { menu: 'sfx/music_menu.m4a', battle: 'sfx/music_battle.m4a' };
+const BASE = new URL('../../../sfx/', import.meta.url).href;
+const MUSIC = { menu: BASE + 'music_menu.m4a', battle: BASE + 'music_battle.m4a' };
 
 class AudioEngine {
   constructor() {
@@ -13,7 +14,7 @@ class AudioEngine {
     this.track = null;  // какой трек должен играть
     this.music = {};    // name → { el, gain }
     this.sfxGain = null;
-    this.fetching = Promise.all(SFX.map(n => fetch(`sfx/${n}.m4a`).then(r => r.ok ? r.arrayBuffer() : null)
+    this.fetching = Promise.all(SFX.map(n => fetch(`${BASE}${n}.m4a`).then(r => r.ok ? r.arrayBuffer() : null)
       .then(b => { if (b) this.raw[n] = b; }).catch(() => {})));
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;

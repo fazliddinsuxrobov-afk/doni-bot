@@ -1,5 +1,5 @@
 // 3D-модели: новогодние корабли, снежинки-промахи, обломки, подписи поля.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js';
 
 const V3 = THREE.Vector3;
 
