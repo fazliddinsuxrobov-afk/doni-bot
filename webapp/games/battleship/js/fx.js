@@ -190,13 +190,16 @@ export class FX {
   }
 
   // ---------- выстрел ----------
-  shot(from, to, dur, onHit) {
+  // hold: ответа сервера ещё нет — у цели снаряд притормаживает и ждёт; dead: выстрел отменён
+  shot(from, to, dur, onHit, hold = false) {
     const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     head.scale.setScalar(0.7);
     head.renderOrder = 4;
     this.scene.add(head);
     const h = Math.max(2.5, from.distanceTo(to) * 0.35);
-    this.flying.push({ from: from.clone(), to: to.clone(), h, t: 0, dur, onHit, head, acc: 0 });
+    const f = { from: from.clone(), to: to.clone(), h, k: 0, dur, onHit, hold, dead: false, head, acc: 0 };
+    this.flying.push(f);
+    return f;
   }
 
   // ---------- взрыв ----------
@@ -300,8 +303,9 @@ export class FX {
     // снаряды
     for (let i = this.flying.length - 1; i >= 0; i--) {
       const f = this.flying[i];
-      f.t += dt;
-      const k = Math.min(1, f.t / f.dur);
+      const slow = f.hold && f.k > 0.75 ? Math.max(0, (0.97 - f.k) / 0.22) : 1;
+      f.k = Math.min(f.hold ? 0.97 : 1, f.k + dt / f.dur * slow);
+      const k = f.dead ? 1 : f.k;
       const pos = f.from.clone().lerp(f.to, k);
       pos.y += Math.sin(k * Math.PI) * f.h;
       f.head.position.copy(pos);
@@ -316,7 +320,7 @@ export class FX {
         this.scene.remove(f.head);
         f.head.material.dispose();
         this.flying.splice(i, 1);
-        f.onHit?.();
+        if (!f.dead) f.onHit?.();
       }
     }
     // ракеты фейерверка

@@ -52,7 +52,7 @@ const S = {
   shots: 0, hits: 0, t0: 0, tEnd: 0, aiOff: 0, drag: null, aim: null,
   // онлайн
   serverOk: false, net: null, connected: false, me: null, suggest: null,
-  online: null, stateQ: [], pumping: false, lastN: 0, sent: false, resultFor: null,
+  online: null, stateQ: [], pumping: false, lastN: 0, sent: false, flight: null, leftRoom: null, resultFor: null,
   friends: { friends: [], incoming: [], outgoing: [] }, searchQ: '', searchItems: null, top: null,
   tab: 'friends', challenge: null, pendingJoin: null, afterNick: null, waitKind: null,
 };
@@ -197,6 +197,7 @@ function toMenu() {
   S.gid++;
   S.mode = null;
   S.busy = false;
+  dropFlight();
   S.online = null;
   S.stateQ = [];
   S.viewing = false;
@@ -398,17 +399,40 @@ function shootAt(i) {
   if (S.mode === 'online') {
     S.sent = true;
     S.net.send({ t: 'shot', i });
-    audio.play('click', { vol: 0.5 });
+    // Снаряд вылетает сразу, а ответ сервера приходит, пока он летит: задержки сети не видно
+    audio.play('fire', { vol: 0.8 });
+    S.flight = { i, epoch: S.net.epoch, shell: world.launch('enemy', i, 0.6, true) };
+    watchFlight(S.flight, 4000);
     return;
   }
   soloShoot(i);
 }
 
+// Ответа долго нет — связь зависла: переподключаемся, пока выстрел не разрешится
+function watchFlight(f, ms) {
+  f.timer = setTimeout(() => { S.net.kick(); watchFlight(f, Math.min(ms * 1.5, 12000)); }, ms);
+}
+
+// Снаряд, на который ещё нет ответа: забрать для попадания или убрать совсем
+function takeFlight() {
+  const f = S.flight;
+  if (!f) return null;
+  clearTimeout(f.timer);
+  S.flight = null;
+  return f.shell;
+}
+function dropFlight() {
+  const shell = takeFlight();
+  if (shell) shell.dead = true;
+  S.sent = false;
+}
+
 // Анимация выстрела со звуком, вибрацией и надписью
-function animateShot(side, i, res, cells, onImpact) {
-  audio.play('fire', { vol: 0.8 });
+function animateShot(side, i, res, cells, onImpact, opts = {}) {
+  if (!opts.shell) audio.play('fire', { vol: 0.8 });
   const mine = side === 'enemy';
   return world.shoot(side, i, res, {
+    ...opts,
     cells,
     onImpact: () => {
       if (res === 'miss') { audio.play('splash'); popText('miss', t('p_miss')); }
@@ -613,7 +637,7 @@ async function askLeave() {
 }
 
 function leaveToMenu() {
-  if (S.mode === 'online') { S.net?.send({ t: 'leave' }); Net.clearResume(); }
+  if (S.mode === 'online') { S.leftRoom = S.online?.code; S.net?.send({ t: 'leave' }); Net.clearResume(); }
   toMenu();
 }
 
@@ -758,7 +782,12 @@ function setupNet() {
     if (m.on) openWait('quick');
     else if (S.sheet === 'waitSheet' && S.waitKind === 'quick') closeSheet(true);
   });
-  net.on('state', m => { S.stateQ.push(m); pump(); });
+  net.on('state', m => {
+    if (m.code === S.leftRoom) return; // сообщение было в пути, когда мы вышли, — не возвращаем в бой
+    m.epoch = net.epoch;
+    S.stateQ.push(m);
+    pump();
+  });
   net.on('emote', m => showEmote(m.e, m.by === S.online?.you ? 'me' : 'foe'));
   net.on('error', m => {
     const map = { notfound: 'err_notfound', full: 'err_full', private: 'err_private', notfriend: 'err_notfriend', busy: 'err_conn', badfleet: 'err_conn' };
@@ -916,6 +945,7 @@ function joinRoom(code) {
   S.pendingJoin = null;
   code = String(code || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) { $('#codeErr').textContent = t('err_code'); audio.play('error'); return; }
+  S.leftRoom = null;
   S.net.send({ t: 'join', code });
 }
 
@@ -952,6 +982,7 @@ async function acceptChallenge() {
   const inGame = S.mode === 'solo' && S.screen === 'battle' && !S.over;
   if (inGame && !(await confirmBox(t('leave_solo')))) return;
   if (S.mode === 'online' && S.online && S.online.code !== ch.code) S.net.send({ t: 'leave' });
+  S.leftRoom = null;
   S.net.send({ t: 'join', code: ch.code });
 }
 function declineChallenge() {
@@ -972,6 +1003,7 @@ function showEmote(e, who) {
 }
 
 // ---------- онлайн: состояние игры ----------
+const CAM = 0.55; // перелёт камеры между полями в игре по сети, с
 async function pump() {
   if (S.pumping) return;
   S.pumping = true;
@@ -1022,7 +1054,7 @@ async function applyState(st, fast) {
     if (fresh || prev.phase !== 'place' || S.screen !== 'setup') {
       S.lastN = 0;
       S.resultFor = null;
-      S.sent = false;
+      dropFlight();
       S.t0 = 0;
       enterSetup(st.me.ready ? L.boardFrom(st.me.ships) : null);
       S.ready = st.me.ready;
@@ -1051,25 +1083,32 @@ async function applyState(st, fast) {
       if (!fast && last.n === S.lastN + 1) {
         const mine = last.by === st.you;
         const side = mine ? 'enemy' : 'player';
-        if (world.view !== side) { world.setView(side); renderPeek(); await sleep(700); }
+        const shell = mine && S.flight?.i === last.i ? takeFlight() : null;
+        if (world.view !== side) { world.setView(side, false, CAM); renderPeek(); if (!shell) await sleep(250); }
         const cells = last.res === 'sunk' ? shipCells(mine ? st.opp.ships : st.me.ships, last.i) : [];
         S.busy = true;
-        await animateShot(side, last.i, last.res, cells, () => { syncOnlineBoards(st); renderBattle(); });
+        // чужой снаряд вылетел раньше, чем мы о нём узнали, — летит быстрее, чтобы попасть у обоих одновременно
+        await animateShot(side, last.i, last.res, cells, () => { syncOnlineBoards(st); renderBattle(); }, {
+          shell: shell || undefined,
+          dur: S.stateQ.length ? 0.25 : 0.4,
+          wait: last.res === 'miss' && st.phase === 'battle' ? 280 : 0,
+        });
         S.busy = false;
-      } else syncOnlineBoards(st);
+      } else { dropFlight(); syncOnlineBoards(st); }
       S.lastN = last.n;
     } else {
       syncOnlineBoards(st);
     }
-    S.sent = false;
+    // ответа на выстрел ещё нет — ждём; после обрыва связи сервер прислал поле без него — выстрел не дошёл, можно повторить
+    if (S.flight && (st.epoch !== S.flight.epoch || st.phase === 'over')) dropFlight();
+    if (!S.flight) S.sent = false;
     S.t0 = Date.now() - st.elapsed * 1000;
     if (st.phase === 'battle') {
       S.tEnd = 0;
       const want = st.turn === st.you ? 'enemy' : 'player';
       const turnChanged = prev && prev.phase === 'battle' && prev.turn !== st.turn;
       if (turnChanged || enteringBattle) {
-        if (turnChanged) await sleep(350);
-        if (S.online === st || S.online?.turn === st.turn) world.setView(want);
+        if (S.online === st || S.online?.turn === st.turn) world.setView(want, false, turnChanged ? CAM : undefined);
         if (st.turn === st.you) { haptic.impact('light'); }
       }
       renderBattle(turnChanged);

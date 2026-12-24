@@ -12,6 +12,7 @@ export class Net {
     this.retry = 0;
     this.queue = [];
     this.everOpened = false;
+    this.epoch = 0; // номер соединения
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && this.wanted && !this.open) this.connect();
     });
@@ -30,6 +31,7 @@ export class Net {
       this.open = true;
       this.retry = 0;
       this.everOpened = true;
+      this.epoch++;
       ws.send(JSON.stringify({ t: 'hello', init: this.initData, resume: Net.resume() }));
       const q = this.queue; this.queue = [];
       q.forEach(m => ws.send(JSON.stringify(m)));
@@ -48,6 +50,19 @@ export class Net {
       this.scheduleRetry();
     };
     ws.onerror = () => {};
+  }
+
+  // Связь зависла (сменилась сеть, телефон спал): не ждём, пока это заметит система, а подключаемся заново
+  kick() {
+    const ws = this.ws;
+    if (!ws || !this.open) return;
+    ws.onmessage = ws.onclose = null;
+    this.ws = null;
+    this.open = false;
+    try { ws.close(); } catch (e) { /* уже закрыт */ }
+    this.emit('_close', { was: true });
+    this.retry = 0;
+    this.connect();
   }
 
   scheduleRetry() {

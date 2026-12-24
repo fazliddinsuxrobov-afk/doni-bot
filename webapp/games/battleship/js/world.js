@@ -443,7 +443,7 @@ export class World {
     return this.poseCache[name];
   }
 
-  setView(name, instant = false) {
+  setView(name, instant = false, dur = 0.85) {
     const prev = this.view;
     this.view = name;
     this.gridTarget = name === 'menu' ? 0 : 1;
@@ -460,7 +460,7 @@ export class World {
     this.cam.from = { pos: this.camera.position.clone(), target: this.cam.target.clone() };
     const far = prev === 'menu' || name === 'menu';
     this.cam.t = 0;
-    this.cam.dur = far ? 2.0 : 0.85;
+    this.cam.dur = far ? 2.0 : dur;
     this.cam.arc = far ? 5 : 0.6;
   }
 
@@ -616,13 +616,20 @@ export class World {
   }
 
   // ---------- выстрел ----------
-  shoot(side, i, res, { cells = [], onImpact } = {}) {
+  launch(side, i, dur = 0.72, hold = false) {
     const to = this.cellPos(side, X(i), Y(i)).setY(0.12);
     const from = side === 'enemy'
       ? new V3(to.x * 0.4 + rand(-1, 1), 0.8, CENTER.player.z - 2)
       : new V3(to.x * 0.4 + rand(-1, 1), 0.8, CENTER.enemy.z + 2);
+    return this.fx.shot(from, to, dur, null, hold);
+  }
+
+  // shell — уже летящий снаряд (в игре по сети он вылетает, не дожидаясь ответа); wait — пауза после попадания, мс
+  shoot(side, i, res, { cells = [], onImpact, dur, shell = this.launch(side, i, dur), wait = res === 'miss' ? 420 : res === 'hit' ? 600 : 900 } = {}) {
+    const to = shell.to;
     return new Promise(resolve => {
-      this.fx.shot(from, to, 0.72, () => {
+      shell.hold = false;
+      shell.onHit = () => {
         if (res === 'miss') this.fx.splash(to);
         else if (res === 'hit') this.fx.explosion(to);
         else {
@@ -630,8 +637,8 @@ export class World {
           cells.filter(c => c !== i).forEach((c, k) => this.fx.after(0.13 * (k + 1), () => this.fx.explosion(this.cellPos(side, X(c), Y(c)).setY(0.15))));
         }
         onImpact?.();
-        setTimeout(resolve, res === 'miss' ? 420 : res === 'hit' ? 600 : 900);
-      });
+        if (wait) setTimeout(resolve, wait); else resolve();
+      };
     });
   }
 
