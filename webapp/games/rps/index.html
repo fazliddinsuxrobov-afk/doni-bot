@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#071229">
+<meta name="theme-color" content="#080d1b">
 <title>Камень, ножницы, бумага</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -11,8 +11,8 @@
 <style>
 .page { display: flex; flex-direction: column; min-height: 100vh; }
 .who { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); }
-.who .ava { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(160deg, #ff6b6b, #c62839); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
-.who.me .ava { background: linear-gradient(160deg, #4cc9f0, #2a6fc8); }
+.who .ava { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(160deg, #8a2233, #4e0f1c); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+.who.me .ava { background: linear-gradient(160deg, #1f5a9a, #102f5a); }
 .who .nm { flex: 1; font-weight: 800; font-size: 17px; }
 .who .nm small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
 .pips { display: flex; gap: 6px; }
@@ -35,10 +35,10 @@
 .verdict.pop { animation: pop .35s ease; }
 .verdict.good { color: #6dffa8; } .verdict.bad { color: #ff8095; } .verdict.draw { color: var(--gold); }
 .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
-.pick { border: none; border-radius: 20px; padding: 10px 6px 8px; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.22);
-  color: var(--text); font: inherit; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .1s; }
+.pick { border: none; border-radius: 20px; padding: 10px 6px 8px; background: linear-gradient(180deg, #19213a, #10162a); border: 1px solid rgba(150, 175, 230, .14);
+  color: var(--text); font: inherit; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 6px 0 #05070d; transition: transform .1s; }
 .pick svg { width: 64px; height: 64px; }
-.pick:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.pick:active { transform: translateY(4px); box-shadow: 0 2px 0 #05070d; }
 .pick:disabled { opacity: .5; }
 .foot { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
 </style>

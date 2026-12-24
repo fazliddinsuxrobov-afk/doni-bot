@@ -63,8 +63,8 @@ export function initPage({ back = toHub, music = null } = {}) {
   try {
     tg?.ready();
     tg?.expand();
-    if (tgv('6.1')) { tg.setHeaderColor('#071229'); tg.setBackgroundColor('#071229'); }
-    if (tgv('7.10')) tg.setBottomBarColor('#071229');
+    if (tgv('6.1')) { tg.setHeaderColor('#080d1b'); tg.setBackgroundColor('#05070e'); }
+    if (tgv('7.10')) tg.setBottomBarColor('#05070e');
     if (tgv('7.7')) tg.disableVerticalSwipes();
     if (tgv('6.1') && back) { tg.BackButton.show(); tg.BackButton.onClick(() => back()); }
     if (tgv('6.1') && !back) tg.BackButton.hide();

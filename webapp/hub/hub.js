@@ -42,7 +42,7 @@ function render() {
   if (cat === 'friends') list.unshift(GAMES[0]);
   $('#grid').innerHTML = list.map((g, k) => {
     const b = g.best?.(best);
-    return `<button class="game${g.ready ? '' : ' soon'}" data-id="${g.id}" style="background:linear-gradient(150deg,${g.grad[0]},${g.grad[1]});animation-delay:${k * 40}ms">
+    return `<button class="game${g.ready ? '' : ' soon'}" data-id="${g.id}" style="--a:${g.grad[0]};--a2:${g.grad[0]}2e;--a3:${g.grad[0]}4d;animation-delay:${k * 40}ms">
       ${g.ready ? '' : '<span class="ribbon">скоро</span>'}
       <div class="g-ico">${g.icon}</div><b>${esc(g.name)}</b><small>${esc(g.desc)}</small>
       ${b ? `<div class="best">${esc(b)}</div>` : ''}

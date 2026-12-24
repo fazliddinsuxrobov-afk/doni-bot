@@ -3,11 +3,11 @@ import { $, sound, haptic, snow, initPage, toHub, result, closeResult, saveBest,
 
 const N = 4, GOAL = 2048, UNDOS = 3, SAVE = 'merge_state';
 const LOOK = {
-  2: ['❄️', '#e8f4ff', '#3a5a86'], 4: ['🌨️', '#cfe6ff', '#2c4c78'], 8: ['⛄', '#8fd3ff', '#0f3a66'], 16: ['🧤', '#4cc9f0', '#fff'],
-  32: ['🧣', '#2ec27e', '#fff'], 64: ['🍪', '#f4a259', '#fff'], 128: ['🔔', '#ffd166', '#5a3d00'], 256: ['🎁', '#ff6b6b', '#fff'],
-  512: ['🦌', '#c77dff', '#fff'], 1024: ['🎄', '#1fa463', '#fff'], 2048: ['🌟', 'linear-gradient(140deg,#ffe066,#ff9f1c)', '#5a2d00'],
+  2: ['❄️', '#1d2742', '#c9d6f0'], 4: ['🌨️', '#24335a', '#d8e3fa'], 8: ['⛄', '#1f4b7a', '#fff'], 16: ['🧤', '#1a6a8a', '#fff'],
+  32: ['🧣', '#17704b', '#fff'], 64: ['🍪', '#8f5322', '#fff'], 128: ['🔔', '#a07c18', '#fff'], 256: ['🎁', '#9c2b3a', '#fff'],
+  512: ['🦌', '#62349c', '#fff'], 1024: ['🎄', '#136e44', '#fff'], 2048: ['🌟', 'linear-gradient(140deg,#f2c94c,#d9791a)', '#3a1d00'],
 };
-const look = v => LOOK[v] || ['✨', 'linear-gradient(140deg,#ff4d8d,#7b2ff7)', '#fff'];
+const look = v => LOOK[v] || ['✨', 'linear-gradient(140deg,#b8326a,#4f1fa8)', '#fff'];
 
 let tiles = [], score = 0, best = 0, undos = UNDOS, won = false, prev = null, nextId = 1, pending = null, over = false;
 

@@ -127,12 +127,12 @@ function update(dt) {
 // ---------- рисование ----------
 function drawSky() {
   const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-  g.addColorStop(0, '#060d26'); g.addColorStop(0.55, '#16306b'); g.addColorStop(1, '#3a6bb0');
+  g.addColorStop(0, '#02040b'); g.addColorStop(0.55, '#0a1730'); g.addColorStop(1, '#1a3358');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, WORLD_H);
   // сияние
   ctx.save();
-  ctx.globalAlpha = 0.22;
+  ctx.globalAlpha = 0.12;
   for (let i = 0; i < 3; i++) {
     const ag = ctx.createLinearGradient(0, 60, 0, 260);
     ag.addColorStop(0, 'rgba(60,255,170,0)'); ag.addColorStop(0.5, i === 1 ? '#7cf2ff' : '#3dffb0'); ag.addColorStop(1, 'rgba(60,255,170,0)');
@@ -172,9 +172,9 @@ function drawHouses() {
   const base = WORLD_H - 60;
   houses.forEach(h => {
     const x = h.x, y = base - h.h;
-    ctx.fillStyle = '#2a3c6e'; ctx.fillRect(x, y, h.w, h.h);
-    ctx.fillStyle = '#1b2a52'; ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.lineTo(x + h.w / 2, y - h.w * 0.45); ctx.lineTo(x + h.w + 6, y + 2); ctx.fill();
-    ctx.fillStyle = '#f2f8ff'; ctx.beginPath(); ctx.moveTo(x - 7, y + 3); ctx.lineTo(x + h.w / 2, y - h.w * 0.45 - 4); ctx.lineTo(x + h.w + 7, y + 3); ctx.lineTo(x + h.w + 2, y + 7); ctx.lineTo(x + h.w / 2, y - h.w * 0.45 + 4); ctx.lineTo(x - 2, y + 7); ctx.fill();
+    ctx.fillStyle = '#1a2440'; ctx.fillRect(x, y, h.w, h.h);
+    ctx.fillStyle = '#111830'; ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.lineTo(x + h.w / 2, y - h.w * 0.45); ctx.lineTo(x + h.w + 6, y + 2); ctx.fill();
+    ctx.fillStyle = '#7d8ca5'; ctx.beginPath(); ctx.moveTo(x - 7, y + 3); ctx.lineTo(x + h.w / 2, y - h.w * 0.45 - 4); ctx.lineTo(x + h.w + 7, y + 3); ctx.lineTo(x + h.w + 2, y + 7); ctx.lineTo(x + h.w / 2, y - h.w * 0.45 + 4); ctx.lineTo(x - 2, y + 7); ctx.fill();
     const ww = 9, wh = 10;
     [[0.25, 0.35], [0.62, 0.35]].forEach(([fx, fy], i) => {
       ctx.fillStyle = h.lit[i] ? `rgba(255,${200 + 30 * Math.sin(t * 2 + i + x)},110,1)` : '#18264a';
@@ -192,7 +192,7 @@ function drawHouses() {
 function drawPillar(p) {
   const x = p.x, w = PILLAR_W;
   const ice = ctx.createLinearGradient(x, 0, x + w, 0);
-  ice.addColorStop(0, '#7fc8f8'); ice.addColorStop(0.35, '#d9f2ff'); ice.addColorStop(0.6, '#a6dcff'); ice.addColorStop(1, '#5aa9e6');
+  ice.addColorStop(0, '#3f78a6'); ice.addColorStop(0.35, '#8fc0e0'); ice.addColorStop(0.6, '#5f9cc8'); ice.addColorStop(1, '#2d5f8c');
   // верх: ледяная глыба с сосульками
   ctx.fillStyle = ice;
   ctx.fillRect(x, -10, w, p.top - 14 + 10);
@@ -205,14 +205,14 @@ function drawPillar(p) {
     ctx.lineTo(tx + w / teeth, p.top - 14);
   }
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 10, -10, 6, p.top - 20);
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x + 10, -10, 6, p.top - 20);
   ctx.strokeStyle = 'rgba(30,80,140,.35)'; ctx.lineWidth = 2; ctx.strokeRect(x, -10, w, p.top - 4);
   // низ: ледяной столб со снежной шапкой
   ctx.fillStyle = ice;
   ctx.fillRect(x, p.bot, w, WORLD_H - p.bot);
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 10, p.bot + 14, 6, WORLD_H - p.bot);
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x + 10, p.bot + 14, 6, WORLD_H - p.bot);
   ctx.strokeRect(x, p.bot, w, WORLD_H - p.bot + 10);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#b4c2d6';
   ctx.beginPath();
   ctx.moveTo(x - 6, p.bot + 12);
   ctx.quadraticCurveTo(x - 8, p.bot - 6, x + 14, p.bot - 8);
@@ -285,14 +285,14 @@ function draw() {
   const sy = shake > 0 ? (Math.random() - 0.5) * 14 * shake : 0;
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, sx * dpr, sy * dpr);
   drawSky();
-  drawHills(462, 26, '#c9dcf2', 0.1, 1);
+  drawHills(462, 26, '#34445f', 0.1, 1);
   drawHouses();
-  drawHills(520, 16, '#e4effa', 0.25, 1.6);
+  drawHills(520, 16, '#4d5e7c', 0.25, 1.6);
   pillars.forEach(drawPillar);
   // земля
   const gy = WORLD_H - 60;
-  ctx.fillStyle = '#f4f9ff'; ctx.fillRect(0, gy, W, 60);
-  ctx.fillStyle = '#d4e6f7';
+  ctx.fillStyle = '#6b7b95'; ctx.fillRect(0, gy, W, 60);
+  ctx.fillStyle = '#5c6b84';
   const off = -(dist % 40);
   for (let x = off; x < W; x += 40) { ctx.beginPath(); ctx.ellipse(x + 20, gy + 18, 16, 4, 0, 0, 7); ctx.fill(); }
   puffs.forEach(p => { ctx.globalAlpha = p.life * 1.6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); });
