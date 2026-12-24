@@ -11,6 +11,7 @@ export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = a => a[(Math.random() * a.length) | 0];
 export const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const plural = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c}`;
 export const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 export const tgv = v => { try { return !!tg?.isVersionAtLeast?.(v); } catch (e) { return false; } };
 
@@ -24,9 +25,17 @@ export const haptic = {
 
 // ---------- хранилище: облако Telegram + localStorage ----------
 const cloud = tgv('6.9') ? tg.CloudStorage : null;
+// на телефоне может быть два аккаунта Telegram с общей памятью: у второго свои ключи, чтобы рекорды не смешались
+const mine = key => {
+  const me = String(tg?.initDataUnsafe?.user?.id || '');
+  if (!me) return key;
+  const first = localStorage.getItem('arcade_owner');
+  if (!first) localStorage.setItem('arcade_owner', me);
+  return !first || first === me ? key : `${key}@${me}`;
+};
 export const store = {
   get(key) {
-    const local = () => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+    const local = () => { try { return localStorage.getItem(mine(key)); } catch (e) { return null; } };
     if (!cloud) return Promise.resolve(local());
     return Promise.race([
       new Promise(res => cloud.getItem(key, (err, v) => res(err ? local() : (v || local())))),
@@ -34,7 +43,7 @@ export const store = {
     ]);
   },
   set(key, val) {
-    try { localStorage.setItem(key, val); } catch (e) { /* приватный режим */ }
+    try { localStorage.setItem(mine(key), val); } catch (e) { /* приватный режим */ }
     try { cloud?.setItem(key, val, () => {}); } catch (e) { /* облако недоступно */ }
   },
 };
@@ -52,8 +61,24 @@ export async function saveBest(key, value, lower = false) {
   const all = await bests();
   const old = all[key];
   const record = old == null || (lower ? value < old : value > old);
-  if (record) { all[key] = value; store.set(BEST_KEY, JSON.stringify(all)); }
+  if (record) { all[key] = value; store.set(BEST_KEY, JSON.stringify(all)); clearTimeout(sending); sending = setTimeout(announce, 500); }
   return { best: record ? value : old, record: record && old != null, first: old == null };
+}
+
+// ---------- общий рейтинг: рекорды уходят на сервер ----------
+let sending = 0;
+export async function api(name, data = {}) {
+  if (!tg?.initData) return null;
+  try {
+    const r = await fetch(new URL(`../api/${name}`, import.meta.url), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ init: tg.initData, ...data }), keepalive: true });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+export const sendScores = async () => api('scores', { bests: await bests() });
+// новый рекорд: говорим, если место в рейтинге поменялось
+async function announce() {
+  const got = Object.values((await sendScores())?.better || {}).filter(b => b.rank !== b.was).sort((a, b) => a.rank - b.rank)[0];
+  if (got) toast(`${got.was ? 'Ты поднялся в рейтинге' : 'Ты в рейтинге'}: ${got.rank}-е место`);
 }
 
 // ---------- навигация и Telegram ----------

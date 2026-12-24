@@ -10,6 +10,8 @@ class Sound {
     this.raw = {};
     this.buf = {};
     this.asked = new Set();
+    this.queue = document.readyState === 'complete' ? null : []; // пока страница грузится, звуки ждут: сначала картинки
+    addEventListener('load', () => this.flush());
     this.sfxOn = ls(KEY_SFX, true);
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
@@ -17,7 +19,10 @@ class Sound {
     });
   }
 
+  flush() { const q = this.queue; this.queue = null; if (q) this.preload(q); }
+
   preload(names) {
+    if (this.queue) { this.queue.push(...names); return; }
     for (const n of names) {
       if (this.asked.has(n)) continue;
       this.asked.add(n);
@@ -31,11 +36,14 @@ class Sound {
 
   async decode(n) {
     if (this.buf[n] || !this.raw[n]) return;
-    try { this.buf[n] = await this.ctx.decodeAudioData(this.raw[n].slice(0)); } catch (e) { /* формат не поддержан */ }
+    try { this.buf[n] = await this.ctx.decodeAudioData(this.raw[n].slice(0)); } catch (e) { return; /* формат не поддержан */ }
+    const w = this.late;
+    if (w?.name === n) { this.late = null; if (performance.now() - w.at < 250) this.play(n, w.opt); }
   }
 
   // Браузер разрешает звук только после касания — вызываем на первом нажатии
   unlock() {
+    this.flush();
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -48,8 +56,11 @@ class Sound {
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
 
-  play(name, { vol = 1, rate = 1, vary = 0.05, delay = 0 } = {}) {
-    if (!this.sfxOn || !this.ctx || !this.buf[name]) return;
+  play(name, opt = {}) {
+    const { vol = 1, rate = 1, vary = 0.05, delay = 0 } = opt;
+    if (!this.sfxOn || !this.ctx) return;
+    // первое касание: звук ещё готовится, сыграет через мгновение
+    if (!this.buf[name]) { this.late = { name, opt, at: performance.now() }; return; }
     const src = this.ctx.createBufferSource();
     src.buffer = this.buf[name];
     src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);

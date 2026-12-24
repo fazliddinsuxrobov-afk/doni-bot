@@ -5,6 +5,7 @@
 Корабли соперника клиенту не отправляются, пока они не потоплены, — подсмотреть нельзя.
 """
 import asyncio
+import gzip
 import hashlib
 import hmac
 import json
@@ -21,6 +22,7 @@ from urllib.parse import parse_qsl
 from aiohttp import WSMsgType, web
 
 from party import Party
+from ratings import BOARDS, GAMES, LIMIT, Ratings
 
 log = logging.getLogger("game")
 
@@ -35,6 +37,7 @@ CHALLENGE_TTL = 5 * 60  # сек жизни вызова другу
 OVER_TTL = 10 * 60  # сек жизни комнаты после конца игры
 MAX_ROOMS = 2000
 WEBAPP = Path(__file__).parent / "webapp"
+TEXT = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml"}
 
 Notify = Callable[[int, str, str | None, dict | None], Awaitable[None]]
 
@@ -306,6 +309,15 @@ def profile(row: sqlite3.Row) -> dict:
     return {"id": row["id"], "nick": row["nick"], "name": row["name"], "wins": row["wins"], "losses": row["losses"]}
 
 
+def tg_name(user: dict) -> str:
+    return " ".join(str(user.get("first_name") or user.get("username") or "").split())[:32]
+
+
+def place_of(rows: list[tuple[int, int]], uid: int) -> tuple[int | None, int]:
+    """Место игрока в таблице и его результат."""
+    return next(((i, v) for i, (u, v) in enumerate(rows, 1) if u == uid), (None, 0))
+
+
 # ---------- соединения и комнаты ----------
 
 class Conn:
@@ -371,12 +383,14 @@ class GameServer:
     def __init__(self, token: str, db_path: Path):
         self.token = token
         self.db = DB(db_path)
+        self.ratings = Ratings(self.db.c)
         self.bot_username: str | None = None
         self.notify: Notify | None = None  # бот: написать игроку в Telegram
         self.rooms: dict[str, Room] = {}
         self.online: dict[int, set[Conn]] = {}
         self.queue: list[Conn] = []  # быстрый поиск соперника
-        self.party = Party(self.nick, self.party_link)
+        self.party = Party(self.nick, self.party_link, self.ratings.win)
+        self.packed: dict[Path, tuple[str, bytes]] = {}  # сжатые страницы и скрипты
 
     # ===== HTTP =====
 
@@ -384,13 +398,14 @@ class GameServer:
         app = web.Application()
         app.router.add_get("/ws", self.ws_handler)
         app.router.add_get("/health", lambda r: web.Response(text="ok"))
+        app.router.add_post("/api/{name}", self.api)
         app.router.add_get("/{path:.*}", self.static)
         app.on_response_prepare.append(self._cache_headers)
         return app
 
     @staticmethod
     async def _cache_headers(request: web.Request, response: web.StreamResponse) -> None:
-        if request.path.startswith(("/sfx/", "/vendor/", "/art/", "/fonts/")) and response.status == 200:
+        if request.path.startswith(("/sfx/", "/vendor/", "/art/", "/fonts/")) and response.status in (200, 304):
             response.headers["Cache-Control"] = "public, max-age=604800"
         elif request.path != "/ws":
             response.headers["Cache-Control"] = "no-cache"
@@ -410,7 +425,80 @@ class GameServer:
             path = path / "index.html"
         if not path.is_file() or any(part.startswith(".") for part in path.relative_to(root).parts):
             raise web.HTTPNotFound()
+        if path.suffix in TEXT and "gzip" in request.headers.get("Accept-Encoding", ""):
+            return self.pack(request, path)
         return web.FileResponse(path)
+
+    def pack(self, request: web.Request, path: Path) -> web.Response:
+        """Текстовый файл в сжатом виде: втрое-вчетверо меньше. Держим в памяти, пока файл не поменяется."""
+        st = path.stat()
+        tag = f"{st.st_mtime_ns:x}-{st.st_size:x}-gz"
+        hit = self.packed.get(path)
+        if not hit or hit[0] != tag:
+            hit = self.packed[path] = (tag, gzip.compress(path.read_bytes(), 9))
+        head = {"ETag": f'"{tag}"', "Vary": "Accept-Encoding"}
+        if any(e.value == tag for e in request.if_none_match or ()):
+            return web.Response(status=304, headers=head)
+        return web.Response(body=hit[1], content_type=TEXT[path.suffix], charset="utf-8", headers={**head, "Content-Encoding": "gzip"})
+
+    # ----- рейтинг -----
+
+    async def api(self, request: web.Request) -> web.Response:
+        """POST /api/scores, /api/top, /api/nick. В каждом запросе есть init — подпись Telegram."""
+        if (request.content_length or 0) > 16 * 1024:
+            raise web.HTTPRequestEntityTooLarge(max_size=16 * 1024, actual_size=request.content_length)
+        try:
+            m = await request.json()
+        except ValueError:
+            m = None
+        if not isinstance(m, dict):
+            raise web.HTTPBadRequest()
+        user = check_init_data(str(m.get("init") or ""), self.token)
+        if not user:
+            return web.json_response({"error": "auth"}, status=401)
+        uid = int(user["id"])
+        self.db.touch(uid, tg_name(user))
+        fn = {"scores": self.api_scores, "top": self.api_top, "nick": self.api_nick}.get(request.match_info["name"])
+        if not fn:
+            raise web.HTTPNotFound()
+        return web.json_response(await fn(uid, m))
+
+    async def api_scores(self, uid: int, m: dict) -> dict:
+        bests = m.get("bests")
+        better = self.ratings.submit(uid, bests) if isinstance(bests, dict) and len(bests) <= 200 else {}
+        rank, points = place_of(self.ratings.overall(), uid)
+        return {"better": better, "rank": rank, "points": points}
+
+    async def api_top(self, uid: int, m: dict) -> dict:
+        circle = {uid, *self.db.friend_ids(uid)} if m.get("friends") else None
+        r, game = self.ratings, m.get("game")
+        if isinstance(game, str) and game in GAMES:
+            return {"boards": [self.board_msg(key, r.rows(key, circle), uid) for key in GAMES[game]]}
+        games = []
+        for gid, keys in GAMES.items():
+            # на строке игры — та таблица, где ты выше всех; если нигде не играл, первая непустая
+            tables = [(key, r.rows(key, circle)) for key in keys]
+            key, rows = min(tables, key=lambda t: (place_of(t[1], uid)[0] or 10**9, not t[1]))
+            lead = {"name": self.names([rows[0][0]])[rows[0][0]], "value": rows[0][1], "me": rows[0][0] == uid} if rows else None
+            games.append({"id": gid, "key": key, "rank": place_of(rows, uid)[0], "lead": lead})
+        me = self.db.user(uid)
+        return {"top": self.board_msg("all", r.overall(circle), uid), "games": games, "nick": me["nick"], "name": me["name"],
+                "friends": len(circle) - 1 if circle else None, "link": f"https://t.me/{self.bot_username}" if self.bot_username else None}
+
+    def board_msg(self, key: str, rows: list[tuple[int, int]], uid: int) -> dict:
+        rank, value = place_of(rows, uid)
+        names = self.names([r[0] for r in rows[:LIMIT]])
+        return {"key": key, "of": len(rows), "me": {"rank": rank, "value": value} if rank else None,
+                "items": [{"name": names[u], "value": v, "me": u == uid} for u, v in rows[:LIMIT]]}
+
+    def names(self, ids: list[int]) -> dict[int, str]:
+        rows = self.db.c.execute(f"SELECT id, nick, name FROM users WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
+        known = {r["id"]: r["nick"] or r["name"] for r in rows}
+        return {i: known.get(i) or "Игрок" for i in ids}
+
+    async def api_nick(self, uid: int, m: dict) -> dict:
+        err = await self.take_nick(uid, str(m.get("nick") or "").strip())
+        return {"error": err} if err else {"nick": self.nick(uid)}
 
     async def start(self, host: str, port: int) -> web.AppRunner:
         runner = web.AppRunner(self.app(), access_log=None)
@@ -509,7 +597,7 @@ class GameServer:
             return
         if conn.uid is None:
             conn.uid = int(user["id"])
-            name = " ".join(str(user.get("first_name") or user.get("username") or "").split())[:32]
+            name = tg_name(user)
             self.db.touch(conn.uid, name)
             conn.name = name
             first = not self.online.get(conn.uid)
@@ -540,18 +628,20 @@ class GameServer:
             await self.presence_changed(conn.uid)
 
     async def on_set_nick(self, conn: Conn, nick: str) -> None:
+        err = await self.take_nick(conn.uid, nick)
+        if err:
+            await conn.send({"t": "nick_err", "code": err})
+
+    async def take_nick(self, uid: int, nick: str) -> str | None:
+        """Меняет ник. Возвращает код ошибки или None."""
         if not NICK_RE.match(nick):
-            await conn.send({"t": "nick_err", "code": "invalid"})
-            return
+            return "invalid"
         owner = self.db.nick_owner(nick)
-        if owner is not None and owner != conn.uid:
-            await conn.send({"t": "nick_err", "code": "taken"})
-            return
-        if not self.db.set_nick(conn.uid, nick):
-            await conn.send({"t": "nick_err", "code": "taken"})
-            return
-        await self.send_user(conn.uid, {"t": "profile", "me": profile(self.db.user(conn.uid))})
-        await self.push_friends(conn.uid)
+        if (owner is not None and owner != uid) or not self.db.set_nick(uid, nick):
+            return "taken"
+        await self.send_user(uid, {"t": "profile", "me": profile(self.db.user(uid))})
+        await self.push_friends(uid)
+        return None
 
     # ----- друзья -----
 
@@ -859,6 +949,7 @@ class GameServer:
         if winner is not None and all(room.seats):
             w, l = room.seats[winner], room.seats[1 - winner]
             self.db.record(w.uid, l.uid)
+            self.ratings.win("battleship", w.uid)
             for s in (w, l):
                 await self.send_user(s.uid, {"t": "profile", "me": profile(self.db.user(s.uid))})
         for s in room.seats:

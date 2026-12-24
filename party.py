@@ -27,6 +27,7 @@ LONG_DROP = {"chess": 120}  # в шахматах можно отвлечься:
 OPTIONS = {"chess": ("magic", "classic")}  # варианты игры, первый — обычный
 PHRASES = 8  # готовые фразы, сам текст в webapp/core/party.js
 RATE, BURST = 60, 120  # сообщений в секунду от одного игрока
+FAIR = 15  # соперник вышел раньше — в рейтинг не идёт
 
 CHOOSE, DRAW, SHOW = 16, 75, 6  # сек: выбор слова, рисование, показ ответа
 WORD_RE = re.compile(r"^[а-яё][а-яё -]{0,22}[а-яё]$")
@@ -89,6 +90,8 @@ class Room:
         self.game = game
         self.opt = opt
         self.result: dict | None = None  # {"win": место или None, "why": причина}
+        self.started = 0.0
+        self.claims: dict[int, int] = {}  # футбол: чем матч кончился на каждом телефоне (1 — победил, 0 — ничья, -1 — проиграл)
         self.quick = quick
         self.seats: list[Seat] = []
         self.host = 0  # ведущий: начинает игру, в футболе считает матч
@@ -124,8 +127,9 @@ class Room:
 
 
 class Party:
-    def __init__(self, nick: Callable[[int], str | None], link: Callable[[str], str | None]):
+    def __init__(self, nick: Callable[[int], str | None], link: Callable[[str], str | None], won: Callable[[str, int], None] = lambda game, uid: None):
         self.nick = nick
+        self.won = won  # рейтинг: (игра, победитель)
         self.link = link
         self.rooms: dict[str, Room] = {}
 
@@ -162,8 +166,8 @@ class Party:
                 await self.state(room)
         elif kind == "p_send" and room.game == "soccer" and room.phase == "play":
             await self.cast(room, {"t": "p_msg", "by": me, "d": m.get("d")}, skip=me)
-        elif kind == "p_over" and room.game == "soccer" and room.phase == "play" and me == room.host:
-            await self.over(room)
+        elif kind == "p_over" and room.game == "soccer" and room.phase != "wait":
+            await self.on_whistle(room, me, m.get("win"))
         elif room.game == "chess" and room.phase == "play":
             await self.on_chess(room, me, kind, m)
         elif room.game == "rps" and room.phase == "play" and kind == "r_pick":
@@ -287,7 +291,7 @@ class Party:
         room.phase = "play"
         room.touched = time.time()
         room.again.clear()
-        room.result = None
+        room.result, room.started, room.claims = None, room.touched, {}
         for s in room.seats:
             s.score = 0
         if room.game == "chess":  # первый раз цвет случайный, в реванше меняемся
@@ -314,7 +318,21 @@ class Party:
         self.stop_timer(room)
         room.phase, room.stage, room.touched = "over", "", time.time()
         room.result = {"win": win, "why": why}
+        self.count(room, win)
         await self.state(room)
+
+    def count(self, room: Room, win: int | None) -> None:
+        if win is not None:
+            self.won(room.game, room.seats[win].uid)
+
+    async def on_whistle(self, room: Room, me: int, win) -> None:
+        """Конец футбольного матча. В рейтинг он идёт, когда оба телефона видели один и тот же итог."""
+        if type(win) is int and win in (-1, 0, 1) and len(room.active()) == 2 and me not in room.claims:
+            room.claims[me] = win
+            if len(room.claims) == 2 and room.claims[0] == -room.claims[1] != 0:
+                self.count(room, 0 if room.claims[0] == 1 else 1)
+        if room.phase == "play" and me == room.host:
+            await self.over(room)
 
     # ===== выход и потеря связи =====
 
@@ -339,6 +357,8 @@ class Party:
             self.stop_timer(room)
             room.phase, room.stage, room.touched = "over", "", time.time()
             room.result = {"win": who[0], "why": "left"}
+            if room.touched - room.started >= FAIR:
+                self.count(room, who[0])
         await self.state(room, gone=idx)
         if room.phase == "play" and room.game == "drawduel":
             if idx == room.drawer and room.stage in ("choose", "draw"):
@@ -516,6 +536,9 @@ class Party:
         if not room.queue or len(room.active()) < 2:
             self.stop_timer(room)
             room.phase, room.stage, room.touched = "over", "", time.time()
+            best = max(s.score for s in room.seats)
+            lead = [i for i in room.active() if room.seats[i].score == best]
+            self.count(room, lead[0] if best and len(lead) == 1 else None)
             await self.state(room)
             return
         room.drawer = room.queue.pop(0)

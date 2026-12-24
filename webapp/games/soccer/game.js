@@ -86,7 +86,7 @@ function update(dt) {
 V.S.loop(update, c => { if (M) V.draw(c, M.s, M); });
 
 async function finish() {
-  M.done = true; const s = M.s, a = s.score[M.me], b = s.score[1 - M.me], win = a > b; if (M.mode === 'host') P.send({ t: 'p_over' }); V.cheer = 3; if (win) await saveBest('soccer', ((await getBest('soccer')) || 0) + 1);
+  M.done = true; const s = M.s, a = s.score[M.me], b = s.score[1 - M.me], win = a > b; if (M.mode !== 'bot') P.send({ t: 'p_over', win: Math.sign(a - b) }); V.cheer = 3; if (win) await saveBest('soccer', ((await getBest('soccer')) || 0) + 1);
   setTimeout(() => { if (M?.s === s) ending(win ? 'Победа!' : a === b ? 'Ничья' : 'Поражение', win ? 'Трибуны ликуют, снег дрожит' : a === b ? 'Никто не уступил' : 'Реванш всё исправит', win || a === b); }, 900);
 }
 function ending(title, sub, good) {

@@ -1,45 +1,37 @@
 // Меню Игротеки: дом, где каждое окно — игра.
-import { $, tg, sound, haptic, snow, initPage, bindSoundButtons, bests, esc, art, fmtTime } from '../core/core.js';
+import { $, tg, sound, haptic, snow, initPage, bindSoundButtons, bests, sendScores, plural, art, fmtTime } from '../core/core.js';
 
-const plural = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c}`;
-
-// best — как показать рекорд вместо описания
-const READY = [
-  { id: 'battleship', big: true, name: 'Морской бой', desc: 'С ботом или с друзьями онлайн' },
-  { id: 'soccer', name: 'Футбол 1 на 1', desc: 'С ботом или с другом онлайн', best: b => b.soccer && `Побед: ${b.soccer}` },
-  { id: 'drawduel', name: 'Рисуй и угадывай', desc: 'Онлайн, до шести друзей' },
-  { id: 'memory', name: 'Найди пары', desc: 'Запомни, где какая картинка', best: b => b['memory:m'] != null && `Рекорд: ${plural(b['memory:m'], 'ход', 'хода', 'ходов')}` },
-  { id: 'merge', name: 'Снежный ком', desc: 'Сдвигай и соединяй до 2048', best: b => b.merge && `Рекорд: ${b.merge}` },
-  { id: 'flyer', name: 'Летучий снеговик', desc: 'Проскочи между льдинами', best: b => b.flyer && `Рекорд: ${b.flyer}` },
-  { id: 'sudoku', name: 'Судоку', desc: 'Три уровня сложности', best: b => b['sudoku:m'] != null && `Рекорд: ${fmtTime(b['sudoku:m'])}` },
-  { id: 'rps', big: true, name: 'Камень, ножницы, бумага', desc: 'С Дедом Морозом или с другом онлайн', best: b => b.rps && `Серия побед: ${b.rps}` },
-  { id: 'bubbles', name: 'Ёлочные шары', desc: 'Собирай по три и сбивай', best: b => b.bubbles && `Пройден уровень ${b.bubbles}` },
-  { id: 'rope', name: 'Подарок на нитке', desc: 'Режь нитки, лови звёзды', best: b => b.rope && `Собрано ${plural(b.rope, 'звезда', 'звезды', 'звёзд')}` },
-  { id: 'jigsaw', name: 'Пазлы', desc: 'Шесть зимних картинок', best: b => b.jigsaw && `Собрано картинок: ${b.jigsaw}` },
-  { id: 'defense', name: 'Защита ёлки', desc: 'Не пусти проказников', best: b => b.defense && `Лучшая волна: ${b.defense}` },
-  { id: 'chess', big: true, name: 'Шахматы 2.0', desc: 'С магией. С ботом или с другом онлайн', best: b => b.chess && `Побед: ${b.chess}` },
-  { id: 'shop', name: 'Магазин', desc: 'Закупай, продавай, богатей', best: b => b.shop > 60 && `Рекорд: ${plural(b.shop, 'монета', 'монеты', 'монет')}` },
-  { id: 'life', name: 'Симулятор жизни', desc: 'От пелёнок до мемуаров', best: b => b.life && `Лучшая жизнь: ${b.life}` },
-  { id: 'words', name: 'Цепочка слов', desc: 'На последнюю букву', best: b => b.words && `Рекорд: ${plural(b.words, 'слово', 'слова', 'слов')}` },
-  { id: 'alias', name: 'Объясни слово', desc: 'Для компании, на команды' },
-  { id: 'whoami', name: 'Кто я?', desc: 'Телефон ко лбу и угадывай', best: b => b.whoami && `Рекорд: ${b.whoami} за минуту` },
-  { id: 'draw30', name: 'Нарисуй за 30 секунд', desc: 'Рисуй, друзья угадывают' },
-];
-// широкие окна идут отдельным рядом, обычные — по два
-function windowHtml(g, k) {
-  const [w, h] = g.big ? [900, 500] : [440, 470];
-  return `<button class="win lit${g.big ? ' big' : ''}" data-id="${g.id}" style="--d:${0.15 + k * 0.13}s"><img src="${art(`win-${g.id}`)}" width="${w}" height="${h}" alt="">
-    <span class="nm">${esc(g.name)}</span><span class="ds">${esc(g.desc)}</span></button>`;
-}
-function build() {
-  $('#ready').innerHTML = READY.map(windowHtml).join('');
-}
+// окна с играми лежат прямо в index.html, чтобы дом рисовался сразу; здесь — рекорд вместо описания
+const BEST = {
+  soccer: b => b.soccer && `Побед: ${b.soccer}`,
+  memory: b => b['memory:m'] != null && `Рекорд: ${plural(b['memory:m'], 'ход', 'хода', 'ходов')}`,
+  merge: b => b.merge && `Рекорд: ${b.merge}`,
+  flyer: b => b.flyer && `Рекорд: ${b.flyer}`,
+  sudoku: b => b['sudoku:m'] != null && `Рекорд: ${fmtTime(b['sudoku:m'])}`,
+  rps: b => b.rps && `Серия побед: ${b.rps}`,
+  bubbles: b => b.bubbles && `Пройден уровень ${b.bubbles}`,
+  rope: b => b.rope && `Собрано ${plural(b.rope, 'звезда', 'звезды', 'звёзд')}`,
+  jigsaw: b => b.jigsaw && `Собрано картинок: ${b.jigsaw}`,
+  defense: b => b.defense && `Лучшая волна: ${b.defense}`,
+  chess: b => b.chess && `Побед: ${b.chess}`,
+  shop: b => b.shop > 60 && `Рекорд: ${plural(b.shop, 'монета', 'монеты', 'монет')}`,
+  life: b => b.life && `Лучшая жизнь: ${b.life}`,
+  words: b => b.words && `Рекорд: ${plural(b.words, 'слово', 'слова', 'слов')}`,
+  whoami: b => b.whoami && `Рекорд: ${b.whoami} за минуту`,
+};
 async function showBests() {
   const b = await bests();
-  for (const g of READY) {
-    const t = g.best?.(b), el = t && $(`[data-id="${g.id}"] .ds`);
+  for (const [id, text] of Object.entries(BEST)) {
+    const t = text(b), el = t && $(`[data-id="${id}"] .ds`);
     if (el) { el.textContent = t; el.classList.add('best'); }
   }
+}
+// рекорды — на сервер, в ответ место в общем зачёте
+async function showPlace() {
+  const r = await sendScores();
+  if (!r?.rank) return;
+  $('#place').textContent = `Ты на ${r.rank}-м месте, ${plural(r.points, 'очко', 'очка', 'очков')}`;
+  $('#place').classList.add('on');
 }
 
 function countdown() {
@@ -51,8 +43,8 @@ function countdown() {
 
 initPage({ back: null, theme: '#0b0a11' });
 bindSoundButtons();
-build();
 showBests();
+showPlace();
 snow($('#snow'), 46);
 const name = tg?.initDataUnsafe?.user?.first_name;
 if (name) $('#hello').textContent = `Привет, ${name}!`;
@@ -60,8 +52,13 @@ countdown();
 setInterval(countdown, 1000);
 
 $('.wall').addEventListener('click', e => {
-  const b = e.target.closest('.win');
-  if (!b) return;
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
   haptic.impact('light');
-  sound.play('confirm'); location.href = `games/${b.dataset.id}/`;
+  sound.play('confirm'); location.href = a.getAttribute('href');
 });
+
+// второй кадр гирлянды нужен только для мигания, поэтому грузим его последним
+const bulbs = () => { $('#bulbs').src = art('roof-b'); };
+if (document.readyState === 'complete') bulbs(); else addEventListener('load', bulbs);

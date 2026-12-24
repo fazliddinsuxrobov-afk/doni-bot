@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171013">
 <title>Объясни слово</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../../core/fonts.css">
 <link rel="stylesheet" href="../../core/ui.css">
+<link rel="modulepreload" href="../../core/core.js">
+<link rel="modulepreload" href="../../core/audio.js">
+<link rel="modulepreload" href="../../core/art.js">
+<link rel="modulepreload" href="game.js">
 <style>
 .word { font: 400 clamp(30px, 10vw, 46px)/1.15 var(--display); overflow-wrap: anywhere; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .two .btn { min-height: 74px; } .list { width: 100%; flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; } .list button { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 11px 6px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 17px; text-align: left; } .list button .ic { color: var(--pine); font-size: 20px; } .list button.no { color: var(--muted); } .list button.no .ic { color: var(--bad); }

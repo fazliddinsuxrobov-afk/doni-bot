@@ -12,11 +12,21 @@
     var sp = (location.hash.match(/tgWebAppStartParam=([^&]+)/) || [])[1];
     if (q.get('room') || (sp && /^r_/.test(sp))) location.replace('games/battleship/' + location.search + location.hash);
     else if (q.get('party') && /^(soccer|drawduel|chess|rps)$/.test(q.get('game'))) location.replace('games/' + q.get('game') + '/?party=' + encodeURIComponent(q.get('party')) + location.hash);
+    // нажали раньше, чем загрузился скрипт Telegram: данные для входа передаём дальше сами
+    addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (a && !window.Telegram) a.href = a.getAttribute('href').split('#')[0] + location.hash;
+    }, true);
   })();
 </script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preload" as="image" href="art/roof-a.webp?v=1">
+<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="core/fonts.css">
 <link rel="stylesheet" href="core/ui.css">
+<link rel="preload" as="image" href="art/roof-a.webp?v=1" fetchpriority="high">
+<link rel="modulepreload" href="hub/hub.js">
+<link rel="modulepreload" href="core/core.js">
+<link rel="modulepreload" href="core/audio.js">
+<link rel="modulepreload" href="core/art.js">
 <style>
 body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900px) var(--night); }
 #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; opacity: .8; }
@@ -43,6 +53,7 @@ body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900
 .wall { position: relative; background: linear-gradient(180deg, rgba(0, 0, 0, .62), transparent 46px), url(art/brick.webp?v=1) 0 0 / 240px 144px; box-shadow: inset 14px 0 24px -14px #000, inset -14px 0 24px -14px #000; }
 
 /* окно с игрой */
+a { color: inherit; text-decoration: none; -webkit-touch-callout: none; }
 .win { position: relative; display: block; width: 100%; text-align: center; transition: transform .12s ease; }
 .win:active { transform: scale(.975); }
 .win img { position: relative; width: 100%; height: auto; }
@@ -60,6 +71,16 @@ body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900
 .big .nm { font-size: 20px; margin-top: 4px; }
 .big:first-child .nm { font-size: 25px; }
 .big .ds { font-size: 16px; }
+/* вывеска под крышей: рейтинг */
+.sign { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; margin: 0 16px; top: 26px; padding: 10px 14px 11px 12px; border-radius: 14px; transition: transform .12s ease;
+  background: linear-gradient(180deg, #4a3027, #33201b); box-shadow: inset 0 1px 0 rgba(255, 226, 180, .22), inset 0 0 0 1px rgba(255, 214, 160, .12), 0 5px 0 #150b0a, 0 14px 26px rgba(0, 0, 0, .5); }
+.sign::before, .sign::after { content: ''; position: absolute; top: -24px; width: 2px; height: 25px; background: #0d0706; left: 34px; } .sign::after { left: auto; right: 34px; }
+.sign:active { transform: translateY(2px); }
+.sign img { width: 52px; height: 52px; flex: none; margin: -6px 0; } .sign span { flex: 1; min-width: 0; }
+.sign b { display: block; font: 400 19px/1.2 var(--display); } .sign small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: #d3bda9; } .sign small.on { color: var(--lamp); font-weight: 600; }
+.sign .ic { color: #b8a698; font-size: 18px; }
+.sign + .two { padding-top: 52px; }
+
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 14px; padding: 26px 16px 34px; align-items: start; }
 .ledge { position: relative; margin: 0 -4px; }
 .ledge img { width: 100%; height: auto; }
@@ -77,11 +98,32 @@ body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900
     <button class="round" id="btnSfx" aria-label="Звуки"></button>
   </header>
   <h1 class="roof" aria-label="Игротека">
-    <img src="art/roof-a.webp?v=1" width="1080" height="560" alt=""><img src="art/roof-b.webp?v=1" width="1080" height="560" alt="">
+    <img src="art/roof-a.webp?v=1" width="1080" height="560" alt="" fetchpriority="high"><img id="bulbs" width="1080" height="560" alt="">
   </h1>
   <main class="wall">
-    <div class="two" id="ready"></div>
-    <div class="ledge"><img src="art/ledge.webp?v=1" width="1080" height="130" alt=""></div>
+    <a class="sign" id="sign" href="top/" draggable="false"><img src="art/cup.webp?v=1" width="52" height="52" alt=""><span><b>Рейтинг</b><small id="place">Кто лучший в каждой игре</small></span><i class="ic"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></a>
+    <div class="two" id="ready">
+      <a class="win lit big" href="games/battleship/" data-id="battleship" draggable="false" style="--d:0.10s"><img src="art/win-battleship.webp?v=1" width="900" height="500" alt=""><span class="nm">Морской бой</span><span class="ds">С ботом или с друзьями онлайн</span></a>
+      <a class="win lit" href="games/soccer/" data-id="soccer" draggable="false" style="--d:0.22s"><img src="art/win-soccer.webp?v=1" width="440" height="470" alt=""><span class="nm">Футбол 1 на 1</span><span class="ds">С ботом или с другом онлайн</span></a>
+      <a class="win lit" href="games/drawduel/" data-id="drawduel" draggable="false" style="--d:0.34s"><img src="art/win-drawduel.webp?v=1" width="440" height="470" alt=""><span class="nm">Рисуй и угадывай</span><span class="ds">Онлайн, до шести друзей</span></a>
+      <a class="win lit" href="games/memory/" data-id="memory" draggable="false" style="--d:0.46s"><img src="art/win-memory.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Найди пары</span><span class="ds">Запомни, где какая картинка</span></a>
+      <a class="win lit" href="games/merge/" data-id="merge" draggable="false" style="--d:0.58s"><img src="art/win-merge.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Снежный ком</span><span class="ds">Сдвигай и соединяй до 2048</span></a>
+      <a class="win lit" href="games/flyer/" data-id="flyer" draggable="false" style="--d:0.70s"><img src="art/win-flyer.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Летучий снеговик</span><span class="ds">Проскочи между льдинами</span></a>
+      <a class="win lit" href="games/sudoku/" data-id="sudoku" draggable="false" style="--d:0.82s"><img src="art/win-sudoku.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Судоку</span><span class="ds">Три уровня сложности</span></a>
+      <a class="win lit big" href="games/rps/" data-id="rps" draggable="false" style="--d:0.82s"><img src="art/win-rps.webp?v=1" width="900" height="500" alt="" loading="lazy"><span class="nm">Камень, ножницы, бумага</span><span class="ds">С Дедом Морозом или с другом онлайн</span></a>
+      <a class="win lit" href="games/bubbles/" data-id="bubbles" draggable="false" style="--d:0.82s"><img src="art/win-bubbles.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Ёлочные шары</span><span class="ds">Собирай по три и сбивай</span></a>
+      <a class="win lit" href="games/rope/" data-id="rope" draggable="false" style="--d:0.82s"><img src="art/win-rope.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Подарок на нитке</span><span class="ds">Режь нитки, лови звёзды</span></a>
+      <a class="win lit" href="games/jigsaw/" data-id="jigsaw" draggable="false" style="--d:0.82s"><img src="art/win-jigsaw.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Пазлы</span><span class="ds">Шесть зимних картинок</span></a>
+      <a class="win lit" href="games/defense/" data-id="defense" draggable="false" style="--d:0.82s"><img src="art/win-defense.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Защита ёлки</span><span class="ds">Не пусти проказников</span></a>
+      <a class="win lit big" href="games/chess/" data-id="chess" draggable="false" style="--d:0.82s"><img src="art/win-chess.webp?v=1" width="900" height="500" alt="" loading="lazy"><span class="nm">Шахматы 2.0</span><span class="ds">С магией. С ботом или с другом онлайн</span></a>
+      <a class="win lit" href="games/shop/" data-id="shop" draggable="false" style="--d:0.82s"><img src="art/win-shop.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Магазин</span><span class="ds">Закупай, продавай, богатей</span></a>
+      <a class="win lit" href="games/life/" data-id="life" draggable="false" style="--d:0.82s"><img src="art/win-life.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Симулятор жизни</span><span class="ds">От пелёнок до мемуаров</span></a>
+      <a class="win lit" href="games/words/" data-id="words" draggable="false" style="--d:0.82s"><img src="art/win-words.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Цепочка слов</span><span class="ds">На последнюю букву</span></a>
+      <a class="win lit" href="games/alias/" data-id="alias" draggable="false" style="--d:0.82s"><img src="art/win-alias.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Объясни слово</span><span class="ds">Для компании, на команды</span></a>
+      <a class="win lit" href="games/whoami/" data-id="whoami" draggable="false" style="--d:0.82s"><img src="art/win-whoami.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Кто я?</span><span class="ds">Телефон ко лбу и угадывай</span></a>
+      <a class="win lit" href="games/draw30/" data-id="draw30" draggable="false" style="--d:0.82s"><img src="art/win-draw30.webp?v=1" width="440" height="470" alt="" loading="lazy"><span class="nm">Нарисуй за 30 секунд</span><span class="ds">Рисуй, друзья угадывают</span></a>
+    </div>
+    <div class="ledge"><img src="art/ledge.webp?v=1" width="1080" height="130" alt="" loading="lazy"></div>
     <img class="street" src="art/street.webp?v=1" width="1080" height="640" alt="" loading="lazy">
   </main>
   <div class="under"></div>

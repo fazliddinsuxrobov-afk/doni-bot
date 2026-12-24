@@ -108,6 +108,14 @@ export const ITEMS = {
     const g = new THREE.Group();
     add(g, gemStar(1.05, 0.5, 0.32), M.gold, [0, 1.02, 0]); return g;
   },
+  cup() {
+    const g = new THREE.Group();
+    add(g, rbox(1.16, 0.36, 1.16, 0.08), M.woodDark, [0, 0.18, 0]);
+    add(g, lathe([[0, 0.36], [0.46, 0.36], [0.46, 0.44], [0.2, 0.54], [0.12, 0.72], [0.2, 0.86], [0.52, 1.06], [0.7, 1.4], [0.76, 1.86], [0.82, 1.92], [0.76, 1.98], [0.68, 1.9], [0.6, 1.45], [0, 1.2]]), M.gold);
+    for (const k of [-1, 1]) add(g, new THREE.TorusGeometry(0.33, 0.07, 14, 40, PI * 1.25), M.gold, [k * 0.76, 1.5, 0], [0, k > 0 ? 0 : PI, -PI * 0.62]);
+    add(g, gemStar(0.27, 0.13, 0.14), M.redGloss, [0, 1.5, 0.7], [-0.2, 0, 0]);
+    add(g, sph(0.62), M.snow, [0, 1.86, 0], [0, 0, 0], [1.1, 0.42, 1.1]); return g;
+  },
   tree({ lights = true } = {}) {
     const g = new THREE.Group();
     add(g, cyl(0.16, 0.2, 0.4), M.wood, [0, 0.2, 0]);

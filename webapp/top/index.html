@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171013">
+<title>Рейтинг</title>
+<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../core/fonts.css">
+<link rel="stylesheet" href="../core/ui.css">
+<link rel="modulepreload" href="../core/core.js">
+<link rel="modulepreload" href="../core/audio.js">
+<link rel="modulepreload" href="../core/art.js">
+<link rel="modulepreload" href="top.js">
+<style>
+/* пьедестал */
+.podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; align-items: end; gap: 6px; margin: 4px 0 18px; }
+.podium > div { text-align: center; min-width: 0; }
+.podium img { width: 62px; margin: 0 auto 4px; } .podium .p1 img { width: 84px; }
+.podium .who { display: block; padding: 0 2px; font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.podium .val { display: block; margin: 1px 0 9px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.podium .me .who { color: var(--lamp); }
+.step { position: relative; display: flex; align-items: center; justify-content: center; height: 62px; border-radius: 6px 6px 0 0; font: 400 28px/1 var(--display); color: rgba(255, 233, 200, .82);
+  background: linear-gradient(180deg, #5a3a2d, #2c1c18); box-shadow: inset 1px 0 0 rgba(255, 214, 160, .1), inset -1px 0 0 rgba(0, 0, 0, .3); }
+.p1 .step { height: 96px; font-size: 38px; color: #2a1407; background: linear-gradient(180deg, #f5ab45, #a8641d); } .p3 .step { height: 46px; font-size: 24px; }
+/* снег на ступеньке */
+.step::before { content: ''; position: absolute; left: -3px; right: -3px; top: -6px; height: 13px; border-radius: 8px 8px 9px 7px; background: linear-gradient(180deg, #f4f8ff, #c3d0e8); box-shadow: 0 3px 5px rgba(0, 0, 0, .35); }
+.p0 { opacity: .4; }
+
+/* строки таблиц */
+.own { margin: -14px 0 14px; }
+.rows { border-top: 1px solid var(--line); margin-bottom: 14px; }
+.r { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 56px; padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.r .n { width: 34px; flex: none; text-align: center; font: 400 17px/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
+.r img { width: 38px; flex: none; }
+.r .t { flex: 1; min-width: 0; } .r .t b { display: block; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r .t small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r .v { flex: none; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.r.me { background: rgba(245, 171, 69, .13); } .r.me .n, .r.me .v { color: var(--lamp); }
+.mine { position: sticky; bottom: calc(var(--bottom) + 10px); z-index: 3; margin-top: auto; border: 1px solid rgba(245, 171, 69, .45); border-radius: 14px; background: #38241a !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); }
+.g { transition: background .15s; } .g:active { background: rgba(255, 220, 170, .06); }
+.g img { width: 54px; margin: -2px 0; }
+.g .v { min-width: 52px; text-align: right; } .g .v.on { color: var(--lamp); } .g .v.no { color: var(--muted); font-weight: 500; }
+.you { display: flex; align-items: center; gap: 10px; margin: 0 2px 16px; font-size: 15px; color: var(--muted); } .you span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .you b { color: var(--text); }
+.you button { flex: none; min-height: 44px; padding: 0 4px; color: var(--lamp); font-weight: 600; font-size: 15px; }
+.empty { padding: 26px 10px; text-align: center; } .empty img { width: 104px; margin: 0 auto 8px; } .empty b { display: block; font: 400 20px/1.25 var(--display); } .empty p { margin: 6px auto 0; max-width: 310px; color: var(--muted); font-size: 16px; line-height: 1.4; text-wrap: balance; } .empty .btn { margin-top: 18px; }
+.err { min-height: 22px; margin: 8px 0 12px; color: var(--bad); font-size: 15px; }
+#app.wait { opacity: .5; transition: opacity .2s .25s; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Рейтинг</h1></div>
+  <div class="seg" id="who"><button data-f="" class="on">Все игроки</button><button data-f="1">Друзья</button></div>
+  <div class="seg" id="tabs" hidden></div>
+  <div id="app" style="display:contents"></div>
+</div>
+<script type="module" src="top.js"></script>
+</body>
+</html>
