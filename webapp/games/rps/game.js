@@ -43,7 +43,7 @@ function botMove() {
 async function play(mine) {
   if (busy) return;
   busy = true;
-  $$('.pick').forEach(b => { b.disabled = true; });
+  $$('.throw').forEach(b => { b.disabled = true; });
   const his = botMove();
   if (hist.length) trans[hist[hist.length - 1]][mine]++;
   hist.push(mine);
@@ -77,7 +77,7 @@ async function play(mine) {
   if (me >= 3 || bot >= 3) { await sleep(700); return matchEnd(); }
   await sleep(500);
   busy = false;
-  $$('.pick').forEach(b => { b.disabled = false; });
+  $$('.throw').forEach(b => { b.disabled = false; });
 }
 
 async function matchEnd() {
@@ -103,7 +103,7 @@ function reset() {
   v.className = 'verdict';
   v.textContent = 'Твой ход';
   $('#taunt').textContent = 'Ну что, сыграем до трёх побед?';
-  $$('.pick').forEach(b => { b.disabled = false; });
+  $$('.throw').forEach(b => { b.disabled = false; });
 }
 
 $('#picks').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { sound.unlock(); play(b.dataset.m); } });

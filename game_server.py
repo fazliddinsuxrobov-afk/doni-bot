@@ -1,4 +1,5 @@
 """Онлайн-часть «Морского боя»: аккаунты с никами, друзья, вызовы, поиск соперника и сами бои.
+Комнаты футбола и рисования лежат рядом, в party.py.
 
 Один процесс с ботом: aiohttp отдаёт мини-апп (папка webapp) и держит WebSocket /ws.
 Корабли соперника клиенту не отправляются, пока они не потоплены, — подсмотреть нельзя.
@@ -18,6 +19,8 @@ from typing import Awaitable, Callable
 from urllib.parse import parse_qsl
 
 from aiohttp import WSMsgType, web
+
+from party import Party
 
 log = logging.getLogger("game")
 
@@ -312,6 +315,10 @@ class Conn:
         self.room: "Room | None" = None
         self.idx = 0
         self.last_emote = 0.0
+        self.name = ""  # имя из Telegram: комнаты party.py пускают и без ника
+        self.party = None
+        self.seat = 0
+        self.budget, self.budget_at = 60.0, 0.0
 
     async def send(self, data: dict) -> None:
         if not self.ws.closed:
@@ -369,6 +376,7 @@ class GameServer:
         self.rooms: dict[str, Room] = {}
         self.online: dict[int, set[Conn]] = {}
         self.queue: list[Conn] = []  # быстрый поиск соперника
+        self.party = Party(self.nick, self.party_link)
 
     # ===== HTTP =====
 
@@ -415,6 +423,9 @@ class GameServer:
     def invite_link(self, code: str) -> str | None:
         return f"https://t.me/{self.bot_username}?start=r_{code}" if self.bot_username else None
 
+    def party_link(self, code: str) -> str | None:
+        return f"https://t.me/{self.bot_username}?start=p_{code}" if self.bot_username else None
+
     def room_owner_name(self, code: str) -> str | None:
         """Для бота: ник создателя комнаты, если в неё ещё можно зайти."""
         room = self.rooms.get(code.upper())
@@ -451,6 +462,9 @@ class GameServer:
             await self.on_hello(conn, m)
             return
         if conn.uid is None:
+            return
+        if isinstance(kind, str) and kind.startswith(("p_", "d_")):
+            await self.party.handle(conn, m)
             return
         if kind == "set_nick":
             await self.on_set_nick(conn, str(m.get("nick", "")).strip())
@@ -497,6 +511,7 @@ class GameServer:
             conn.uid = int(user["id"])
             name = " ".join(str(user.get("first_name") or user.get("username") or "").split())[:32]
             self.db.touch(conn.uid, name)
+            conn.name = name
             first = not self.online.get(conn.uid)
             self.online.setdefault(conn.uid, set()).add(conn)
         else:
@@ -868,6 +883,7 @@ class GameServer:
         await self.broadcast(room)
 
     async def disconnected(self, conn: Conn) -> None:
+        await self.party.disconnected(conn)
         if conn in self.queue:
             self.queue.remove(conn)
         room = conn.room
@@ -892,6 +908,10 @@ class GameServer:
         while True:
             await asyncio.sleep(10)
             now = time.time()
+            try:
+                await self.party.sweep()
+            except Exception:
+                log.exception("janitor: party")
             for room in list(self.rooms.values()):
                 try:
                     if room.phase == "wait":

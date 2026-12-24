@@ -1,0 +1,3 @@
+nouns.txt — список русских существительных из проекта Russian-Nouns (Sergienko Anton), лицензия MIT.
+https://github.com/Harrix/Russian-Nouns
+Список сокращён: слова от 3 до 12 букв, без грубых слов.

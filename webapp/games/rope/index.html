@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171013">
+<title>Подарок на нитке</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.page { padding-bottom: calc(var(--bottom) + 8px); }
+.levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.levels button { aspect-ratio: 1; border-radius: 14px; background: var(--wood2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.levels button:active { transform: translateY(2px); }
+.levels button:disabled { background: #1d1416; color: #6d5d56; }
+.levels button.now { border-color: var(--lamp); }
+.levels b { font: 400 21px/1 var(--display); }
+.levels span { display: flex; gap: 2px; height: 15px; }
+.levels img { width: 15px; filter: grayscale(1) brightness(.45); }
+.levels img.on { filter: none; }
+.scroll { overflow-y: auto; flex: 1; min-height: 0; touch-action: pan-y; }
+</style>
+</head>
+<body>
+<div class="page play">
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Подарок на нитке</h1><button class="round" id="btnAgain" aria-label="Заново" hidden><i data-icon="undo"></i></button></div>
+  <div class="scroll" id="menu"><div class="levels" id="levels"></div><p class="hint">Проведи пальцем по нитке, чтобы разрезать её. Подарок должен упасть в мешок, а по пути пусть соберёт звёзды.</p></div>
+  <canvas class="field" id="game" hidden></canvas>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -14,5 +14,5 @@ const out = path.join(root, 'webapp/art'); fs.mkdirSync(out, { recursive: true }
 const save = (n, d) => { const buf = Buffer.from(d.split(',')[1], 'base64'); fs.writeFileSync(path.join(out, n + '.webp'), buf); console.log(n, (buf.length / 1024).toFixed(0) + ' КБ'); };
 const want = n => !only.length || only.includes(n);
 for (const n of await p.evaluate('window.names')) if (want(n)) save(n, await p.evaluate(n => sprite(n), n));
-for (const n of await p.evaluate('window.scenes ? Object.keys(scenes.SCENES) : []')) if (want(n)) save(n, await p.evaluate(n => scenes.SCENES[n](), n));
+for (const n of await p.evaluate('window.scenes ? Object.keys(scenes.SCENES) : []')) if (want(n)) save(n, await p.evaluate(n => scenes.SCENES[n](n), n));
 await b.close(); srv.close();

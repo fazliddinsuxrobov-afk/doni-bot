@@ -31,10 +31,10 @@
 .verdict.good { color: var(--lamp); } .verdict.bad { color: var(--bad); }
 .verdict.pop { animation: pop .3s ease; }
 .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
-.pick { border-radius: 14px; padding: 8px 4px 11px; background: var(--wood2); box-shadow: inset 0 1px 0 rgba(255, 235, 205, .14), 0 4px 0 #0d0809; font-weight: 600; font-size: 16px; transition: transform .1s, opacity .2s; }
-.pick img { width: 82px; margin: 0 auto 2px; }
-.pick:active { transform: translateY(3px); }
-.pick:disabled { opacity: .5; }
+.throw { border-radius: 14px; padding: 8px 4px 11px; background: var(--wood2); box-shadow: inset 0 1px 0 rgba(255, 235, 205, .14), 0 4px 0 #0d0809; font-weight: 600; font-size: 16px; transition: transform .1s, opacity .2s; }
+.throw img { width: 82px; margin: 0 auto 2px; }
+.throw:active { transform: translateY(3px); }
+.throw:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -44,9 +44,9 @@
   <div class="score"><span>Дед Мороз<span class="pips" id="pipsBot"></span></span><span><span class="pips" id="pipsMe"></span>Ты</span></div>
   <div class="arena"><img class="hand" id="handBot" alt=""><img class="hand" id="handMe" alt=""><div class="verdict" id="verdict"></div></div>
   <div class="picks" id="picks">
-    <button class="pick" data-m="rock"><img src="../../art/rock.webp?v=1" width="256" height="256" alt="">Камень</button>
-    <button class="pick" data-m="scissors"><img src="../../art/scissors.webp?v=1" width="256" height="256" alt="">Ножницы</button>
-    <button class="pick" data-m="paper"><img src="../../art/paper.webp?v=1" width="256" height="256" alt="">Бумага</button>
+    <button class="throw" data-m="rock"><img src="../../art/rock.webp?v=1" width="256" height="256" alt="">Камень</button>
+    <button class="throw" data-m="scissors"><img src="../../art/scissors.webp?v=1" width="256" height="256" alt="">Ножницы</button>
+    <button class="throw" data-m="paper"><img src="../../art/paper.webp?v=1" width="256" height="256" alt="">Бумага</button>
   </div>
 </div>
 <script type="module" src="game.js"></script>

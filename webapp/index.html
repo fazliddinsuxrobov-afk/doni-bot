@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#0b0a11">
 <title>Игротека — новогодний сборник игр</title>
 <script>
-  // приглашение в «Морской бой» по ссылке → сразу в игру
+  // приглашение по ссылке → сразу в нужную игру
   (function () {
     var q = new URLSearchParams(location.search);
     var sp = (location.hash.match(/tgWebAppStartParam=([^&]+)/) || [])[1];
     if (q.get('room') || (sp && /^r_/.test(sp))) location.replace('games/battleship/' + location.search + location.hash);
+    else if (q.get('party') && /^(soccer|drawduel)$/.test(q.get('game'))) location.replace('games/' + q.get('game') + '/?party=' + encodeURIComponent(q.get('party')) + location.hash);
   })();
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -55,20 +56,13 @@ body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900
 @keyframes on { 0% { filter: brightness(.22) saturate(.6); } 30% { filter: none; } 45% { filter: brightness(.3) saturate(.6); } 70% { filter: none; } }
 @keyframes spill { 0% { opacity: 0; } 30% { opacity: 1; } 45% { opacity: 0; } 70% { opacity: 1; } }
 
-.big { padding: 26px 12px 0; }
-.big.last { padding: 0 12px 34px; }
-.big.last .nm { font-size: 20px; }
-.big .nm { font-size: 25px; margin-top: 4px; }
+.win.big { grid-column: 1 / -1; width: auto; margin: 0 -4px; }
+.big .nm { font-size: 20px; margin-top: 4px; }
+.big:first-child .nm { font-size: 25px; }
 .big .ds { font-size: 16px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; padding: 30px 16px 30px; align-items: start; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 14px; padding: 26px 16px 34px; align-items: start; }
 .ledge { position: relative; margin: 0 -4px; }
 .ledge img { width: 100%; height: auto; }
-.wall h2 { margin: 0; padding: 4px 16px 0; text-align: center; font: 400 19px/1.2 var(--display); color: #a9bbdf; }
-.three { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px 8px; padding: 18px 12px 26px; }
-.three .win { width: calc((100% - 16px) / 3); }
-.three .nm { font: 600 14px/1.25 'Golos Text', sans-serif; color: #a69aa0; }
-.win.try img { animation: try .7s steps(1); }
-@keyframes try { 0%, 30%, 62% { filter: brightness(1.9); } 12%, 48% { filter: brightness(.7); } 80% { filter: none; } }
 .street { display: block; width: 100%; height: auto; margin-bottom: -1px; }
 .under { height: calc(var(--bottom) + 14px); background: #6f86b3; }
 @media (max-width: 350px) { .two { gap: 22px 8px; padding-inline: 10px; } }
@@ -87,12 +81,8 @@ body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900
     <img src="art/roof-a.webp?v=1" width="1080" height="560" alt=""><img src="art/roof-b.webp?v=1" width="1080" height="560" alt="">
   </h1>
   <main class="wall">
-    <div class="big" id="big"></div>
     <div class="two" id="ready"></div>
-    <div class="big last" id="santa"></div>
     <div class="ledge"><img src="art/ledge.webp?v=1" width="1080" height="130" alt=""></div>
-    <h2>Скоро откроем</h2>
-    <div class="three" id="soon"></div>
     <img class="street" src="art/street.webp?v=1" width="1080" height="640" alt="" loading="lazy">
   </main>
   <div class="under"></div>

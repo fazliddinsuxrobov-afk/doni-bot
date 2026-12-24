@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171013">
+<title>Симулятор жизни</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.stats4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; } .stats4 div { font-size: 13px; color: var(--muted); text-align: center; } .stats4 .m { height: 7px; margin-top: 5px; border-radius: 4px; background: #0f0a0c; overflow: hidden; } .stats4 i { display: block; height: 100%; border-radius: 4px; background: var(--lamp); transition: width .5s ease; } .stats4 .low i { background: #e8483f; } .stats4 .up { color: var(--pine); } .stats4 .down { color: var(--bad); }
+.ev { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; animation: fade .3s ease; } .ev img { width: 120px; } .ev .age { margin: 6px 0 8px; color: var(--lamp); font-weight: 700; font-size: 16px; } .ev p { margin: 0 0 18px; max-width: 330px; font-size: 19px; line-height: 1.4; font-weight: 600; text-wrap: balance; }
+.bio { margin: 0 0 16px; padding: 0; list-style: none; } .bio li { display: flex; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.35; } .bio b { flex: none; width: 30px; color: var(--lamp); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Симулятор жизни</h1><div class="chip" id="chip" hidden></div></div>
+  <div id="app" style="display:contents"></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

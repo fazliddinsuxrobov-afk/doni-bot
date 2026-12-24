@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171013">
+<title>Пазлы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+.scroll { overflow-y: auto; flex: 1; min-height: 0; touch-action: pan-y; }
+.pics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pics button { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--wood); text-align: left; }
+.pics button:active { transform: translateY(2px); }
+.pics img { width: 100%; aspect-ratio: 1; }
+.pics span { display: block; padding: 9px 12px 11px; font-weight: 600; font-size: 15px; }
+.pics small { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+.pics small.ok { color: var(--lamp); }
+#table { position: relative; flex: 1; min-height: 0; touch-action: none; }
+#board { position: absolute; border-radius: 6px; background: #0f0a0c; box-shadow: 0 0 0 1px var(--line), 0 0 0 8px #35231f, inset 0 6px 18px #000; }
+#ghost { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .09; border-radius: 6px; transition: opacity .2s; }
+#ghost.show { opacity: .75; }
+#pieces canvas { position: absolute; left: 0; top: 0; touch-action: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+#pieces canvas.free { transition: transform .22s ease; }
+#pieces canvas.drag { filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .6)); }
+#pieces canvas.set { filter: none; pointer-events: none; }
+#pieces canvas.lit { animation: lit .5s ease; }
+@keyframes lit { 30% { filter: brightness(1.7); } }
+#shine { position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 240, 210, .75) 50%, transparent 65%) 130% 0 / 260% 100% no-repeat; }
+#shine.go { opacity: 1; animation: shine 1s ease forwards; }
+@keyframes shine { to { background-position: -60% 0; } }
+</style>
+</head>
+<body>
+<div class="page play">
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Пазлы</h1><div class="chip" id="clock" hidden><i data-icon="clock"></i><span id="time">0:00</span></div><button class="round" id="btnEye" aria-label="Подсмотреть картинку" hidden><i data-icon="eye"></i></button></div>
+  <div class="scroll" id="menu"><div class="seg" id="size"><button data-n="3">9 деталей</button><button data-n="4">16</button><button data-n="5">25</button><button data-n="6">36</button></div><div class="pics" id="pics"></div></div>
+  <div id="table" hidden><div id="board"><img id="ghost" alt=""><div id="shine"></div></div><div id="pieces"></div></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171013">
+<title>Цепочка слов</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../../core/ui.css">
+<style>
+#chain { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 12px; touch-action: pan-y; }
+.w { align-self: flex-start; padding: 9px 15px; border-radius: 14px 14px 14px 4px; background: var(--wood2); font-weight: 600; font-size: 18px; animation: pop .22s ease; }
+.w.me { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: #4a3018; } .w u { text-decoration: none; color: var(--lamp); }
+.ask { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .ask b { flex: none; width: 58px; height: 58px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--lamp); color: #2a1407; font: 400 30px/1 var(--display); } .ask span { font-size: 16px; line-height: 1.35; color: var(--muted); } .ask em { font-style: normal; color: var(--bad); }
+.row { display: flex; gap: 8px; } .row .btn { width: auto; min-height: 54px; } .row .round { height: 54px; width: 54px; }
+</style>
+</head>
+<body>
+<div class="page play">
+  <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Цепочка слов</h1><div class="chip" id="chip" hidden></div></div>
+  <div id="app" style="display:contents"></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
