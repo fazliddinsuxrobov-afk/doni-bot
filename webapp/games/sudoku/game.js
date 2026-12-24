@@ -1,5 +1,5 @@
 // «Судоку»: заметки, подсказки, до 3 ошибок, сохранение партии.
-import { $, $$, sound, haptic, snow, initPage, toHub, fmtTime, result, closeResult, saveBest, confirmBox, toast } from '../../core/core.js';
+import { $, $$, sound, haptic, initPage, toHub, fmtTime, result, closeResult, saveBest, confirmBox, toast } from '../../core/core.js';
 import { generate } from './gen.js';
 
 const SAVE = 'sudoku_state', MAX_MIST = 3, HINTS = 3;
@@ -62,7 +62,8 @@ function render() {
   const pad = $('#pad');
   if (!pad.children.length) pad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}<small></small></button>`).join('');
   [...pad.children].forEach((b, k) => { const left = 9 - counts[k + 1]; b.classList.toggle('done', left <= 0); b.querySelector('small').textContent = left > 0 ? left : ''; });
-  $('#mist').textContent = `${S.mist}/${MAX_MIST}`;
+  $('#mist').innerHTML = Array.from({ length: MAX_MIST }, (_, k) => `<i class="${k < S.mist ? 'on' : ''}"></i>`).join('');
+  $('#left').textContent = S.cur.filter((v, i) => v !== S.solution[i]).length;
   $('#hints').textContent = S.hints;
   $('#time').textContent = fmtTime(S.sec);
   $('#tNotes').classList.toggle('on', notesMode);
@@ -169,9 +170,9 @@ async function win() {
   save();
   const { record, best } = await saveBest(`sudoku:${S.level}`, S.sec, true);
   setTimeout(() => result({
-    icon: '🧩', title: 'Решено!', sub: `Уровень: ${LNAME[S.level]}`, record,
+    icon: 'star', title: 'Решено!', sub: `Уровень: ${LNAME[S.level]}`, record,
     stats: [[fmtTime(S.sec), 'время'], [`${S.mist}/${MAX_MIST}`, 'ошибки'], [fmtTime(best), 'рекорд']],
-    buttons: [{ text: 'Новое судоку', cls: 'btn-primary snowcap', onClick: () => newGame(S.level) }, { text: 'Все игры', onClick: toHub }],
+    buttons: [{ text: 'Новое судоку', cls: 'btn-primary', onClick: () => newGame(S.level) }, { text: 'Все игры', onClick: toHub }],
   }), 500);
 }
 
@@ -179,8 +180,8 @@ function lose() {
   S.done = true;
   save();
   setTimeout(() => result({
-    icon: '❄️', title: 'Три ошибки', sub: 'Партия окончена. Попробуй ещё раз!', lose: true,
-    buttons: [{ text: 'Новое судоку', cls: 'btn-primary snowcap', onClick: () => newGame(S.level) }, { text: 'Все игры', onClick: toHub }],
+    icon: 'candle', title: 'Три ошибки', sub: 'Партия окончена. Попробуй ещё раз.', lose: true,
+    buttons: [{ text: 'Новое судоку', cls: 'btn-primary', onClick: () => newGame(S.level) }, { text: 'Все игры', onClick: toHub }],
   }), 400);
 }
 
@@ -222,7 +223,6 @@ $('#btnBack').addEventListener('click', () => { save(); toHub(); });
 addEventListener('pagehide', save);
 
 initPage({ back: () => { save(); toHub(); }, music: 'music_menu' });
-snow($('#snow'), 30);
 try {
   const s = JSON.parse(localStorage.getItem(SAVE) || 'null');
   if (s && !s.done && s.puzzle?.length === 81) { S = s; render(); startTimer(); } else newGame(localStorage.getItem('sudoku_level') || 'e');

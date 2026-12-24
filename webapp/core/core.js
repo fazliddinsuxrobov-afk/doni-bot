@@ -1,5 +1,6 @@
 // Общее для всех игр: Telegram, вибрация, хранилище рекордов, окна, тосты, снег.
 import { sound } from './audio.js';
+import { art, img, icon, hydrateIcons } from './art.js';
 
 export { sound };
 export const tg = window.Telegram?.WebApp;
@@ -12,6 +13,8 @@ export const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j =
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 export const tgv = v => { try { return !!tg?.isVersionAtLeast?.(v); } catch (e) { return false; } };
+
+export { art, img, icon };
 
 export const haptic = {
   tap() { try { tgv('6.1') && tg.HapticFeedback.selectionChanged(); } catch (e) { /* нет вибро */ } },
@@ -59,12 +62,13 @@ export function toHub() {
   location.href = new URL('../../', location.href).pathname;
 }
 
-export function initPage({ back = toHub, music = null } = {}) {
+export function initPage({ back = toHub, music = null, theme = '#171013' } = {}) {
+  hydrateIcons();
   try {
     tg?.ready();
     tg?.expand();
-    if (tgv('6.1')) { tg.setHeaderColor('#080d1b'); tg.setBackgroundColor('#05070e'); }
-    if (tgv('7.10')) tg.setBottomBarColor('#05070e');
+    if (tgv('6.1')) { tg.setHeaderColor(theme); tg.setBackgroundColor(theme); }
+    if (tgv('7.10')) tg.setBottomBarColor(theme);
     if (tgv('7.7')) tg.disableVerticalSwipes();
     if (tgv('6.1') && back) { tg.BackButton.show(); tg.BackButton.onClick(() => back()); }
     if (tgv('6.1') && !back) tg.BackButton.hide();
@@ -94,24 +98,24 @@ export function toast(text) {
 }
 
 // ---------- окно результата ----------
-// result({ icon, title, sub, lose, stats: [[value, label]], record, buttons: [{ text, cls, onClick }] })
-export function result({ icon = '🏆', title, sub = '', lose = false, stats = [], record = false, buttons = [] }) {
+// result({ icon: имя картинки из art/, title, sub, lose, stats: [[value, label]], record, buttons: [{ text, cls, onClick }] })
+export function result({ icon = 'star', title, sub = '', lose = false, stats = [], record = false, buttons = [] }) {
   closeResult();
   const wrap = document.createElement('div');
   wrap.className = 'modal open';
   wrap.id = 'resultModal';
   wrap.innerHTML = `<div class="modal-card result-card${lose ? ' lose' : ''}">
-    <div class="r-emoji">${icon}</div>
+    ${img(icon, 'r-art')}
     <h1>${esc(title)}</h1>
     ${sub ? `<p>${esc(sub)}</p>` : ''}
-    ${record ? '<div class="r-record">🏅 Новый рекорд!</div>' : ''}
+    ${record ? '<div class="r-record">Новый рекорд!</div>' : ''}
     ${stats.length ? `<div class="r-stats" style="grid-template-columns:repeat(${stats.length},1fr)">${stats.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>` : ''}
     <div class="stack"></div>
   </div>`;
   const stack = wrap.querySelector('.stack');
   buttons.forEach(b => {
     const btn = document.createElement('button');
-    btn.className = `btn ${b.cls || 'btn-glass small'}`;
+    btn.className = `btn ${b.cls || 'btn-second small'}`;
     btn.textContent = b.text;
     btn.addEventListener('click', () => { sound.play('click'); b.onClick?.(); });
     stack.appendChild(btn);
@@ -130,7 +134,7 @@ export function confetti(n = 70) {
   c.width = innerWidth * dpr; c.height = innerHeight * dpr;
   document.body.appendChild(c);
   const g = c.getContext('2d');
-  const colors = ['#ff3b5c', '#ffd166', '#3ef07f', '#4cc9f0', '#ffffff', '#b388ff'];
+  const colors = ['#c8372d', '#f5ab45', '#59b98a', '#6f9fe0', '#f6ead8'];
   const parts = Array.from({ length: n }, () => ({
     x: innerWidth / 2 + rand(-40, 40), y: innerHeight * 0.45, vx: rand(-6, 6), vy: rand(-13, -5),
     r: rand(4, 8), rot: rand(0, 6), vr: rand(-0.3, 0.3), col: pick(colors), shape: Math.random() < 0.5,
@@ -185,7 +189,7 @@ export function snow(canvas, count = 70) {
 export function bindSoundButtons() {
   const s = $('#btnSfx'), m = $('#btnMusic');
   const render = () => {
-    if (s) { s.textContent = sound.sfxOn ? '🔊' : '🔇'; s.classList.toggle('off', !sound.sfxOn); }
+    if (s) { s.innerHTML = icon(sound.sfxOn ? 'sound' : 'mute'); s.classList.toggle('off', !sound.sfxOn); }
     if (m) m.classList.toggle('off', !sound.musicOn);
   };
   s?.addEventListener('click', () => { sound.setSfx(!sound.sfxOn); sound.play('toggle'); haptic.tap(); render(); });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080d1b">
+<meta name="theme-color" content="#0b0a11">
 <title>Игротека — новогодний сборник игр</title>
 <script>
   // приглашение в «Морской бой» по ссылке → сразу в игру
@@ -14,94 +14,88 @@
   })();
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="art/roof-a.webp?v=1">
 <link rel="stylesheet" href="core/ui.css">
 <style>
-.aurora { position: fixed; inset: -20% -20% auto; height: 70vh; z-index: 0; pointer-events: none; filter: blur(40px); opacity: .28;
-  background: radial-gradient(40% 50% at 25% 40%, rgba(34, 240, 160, .45), transparent 70%), radial-gradient(35% 45% at 70% 30%, rgba(138, 92, 255, .45), transparent 70%);
-  animation: aur 14s ease-in-out infinite alternate; }
-@keyframes aur { from { transform: translateX(-6%) skewX(-6deg); } to { transform: translateX(6%) skewX(6deg); } }
-.garland { position: relative; height: 24px; margin: -4px -14px 4px; display: flex; justify-content: space-around; pointer-events: none; }
-.garland::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 16px; border-bottom: 2px solid rgba(40, 70, 50, .9); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.garland i { position: relative; top: 7px; width: 9px; height: 13px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; animation: blink 1.6s infinite; }
-.garland i:nth-child(4n+1) { background: #ff3b5c; color: #ff3b5c; }
-.garland i:nth-child(4n+2) { background: #ffd23f; color: #ffd23f; animation-delay: .4s; }
-.garland i:nth-child(4n+3) { background: #3ef07f; color: #3ef07f; animation-delay: .8s; }
-.garland i:nth-child(4n+4) { background: #4cc9f0; color: #4cc9f0; animation-delay: 1.2s; }
-@keyframes blink { 0%, 100% { opacity: 1; box-shadow: 0 0 10px 2px currentColor; } 50% { opacity: .35; box-shadow: none; } }
-.head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.ava { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 19px;
-  background: linear-gradient(135deg, #ff6a7d, #7b5cff); box-shadow: 0 0 0 2px rgba(255,255,255,.18); text-transform: uppercase; }
-.hello { flex: 1; min-width: 0; }
-.hello b { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hello small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.logo { text-align: center; margin: 8px 0 16px; }
-.logo h1 { margin: 0; font-size: clamp(40px, 13vw, 60px); font-weight: 900; letter-spacing: 1px; line-height: 1; text-transform: uppercase;
-  background: linear-gradient(180deg, #fff 20%, #ffe58a 60%, #ffb43a 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 4px 0 #5a1a0a) drop-shadow(0 10px 24px rgba(255, 160, 60, .2)); }
-.logo div { margin-top: 8px; display: inline-flex; gap: 8px; padding: 5px 14px; border-radius: 14px; font-weight: 700; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;
-  background: linear-gradient(90deg, rgba(200,30,60,0), rgba(200,30,60,.32), rgba(200,30,60,0)); color: #e9d9dd; }
-.hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; width: 100%; padding: 18px; margin-bottom: 18px; border-radius: 24px; text-align: left;
-  background: radial-gradient(90% 130% at 100% 0%, rgba(50, 110, 255, .3), transparent 60%), linear-gradient(160deg, #121a30 0%, #0a0f1d 100%); border: 1px solid rgba(90, 140, 255, .28);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255,255,255,.06); transition: transform .15s; }
-.hero:active { transform: scale(.98); }
-.hero::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 80% at 90% 10%, rgba(255,255,255,.06), transparent 60%); pointer-events: none; }
-.hero .h-ico { font-size: 64px; flex: none; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
-.hero b { display: block; font-size: 22px; font-weight: 900; }
-.hero p { margin: 4px 0 10px; font-size: 13px; color: var(--muted); line-height: 1.35; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag { padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: .4px; background: rgba(90, 140, 255, .16); color: #b8cdff; text-transform: uppercase; }
-.tag.new { background: #c81e3a; color: #fff; }
-.filters { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px 14px; padding: 0 14px 4px; scrollbar-width: none; touch-action: pan-x; }
-.filters::-webkit-scrollbar { display: none; }
-.filters button { flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-weight: 700; font-size: 14px; color: var(--muted); background: rgba(12, 16, 28, .8); border: 1px solid var(--line); }
-.filters button.on { color: #fff; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.18); }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.game { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 150px; padding: 14px; border-radius: 22px; text-align: left;
-  background: radial-gradient(110% 80% at 0% 0%, var(--a2), transparent 62%), linear-gradient(180deg, #111829 0%, #0a0e19 100%); border: 1px solid var(--a3);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255,255,255,.05); transition: transform .15s; animation: rise .5s ease both; }
-.game:active { transform: scale(.96); }
-.game::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--a), transparent); opacity: .55; pointer-events: none; }
-.game .g-ico { width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; margin-bottom: 8px; border-radius: 18px;
-  background: var(--a2); box-shadow: inset 0 0 0 1px var(--a3), 0 6px 18px var(--a2); }
-.game b { font-size: 16px; line-height: 1.15; }
-.game small { font-size: 12px; color: var(--muted); line-height: 1.3; }
-.game .best { margin-top: auto; padding-top: 6px; font-size: 12px; font-weight: 800; color: var(--gold); }
-.game.soon { filter: saturate(.4); opacity: .6; }
-.game.soon .ribbon { position: absolute; top: 12px; right: -30px; transform: rotate(35deg); padding: 3px 34px; font-size: 10px; font-weight: 900; letter-spacing: 1px;
-  background: rgba(255,255,255,.08); color: var(--muted); text-transform: uppercase; }
-@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-.foot { margin-top: 22px; text-align: center; color: var(--muted); font-size: 13px; }
+body { background: linear-gradient(180deg, #0b0a11 0, #14152a 420px, #0b0a11 900px) var(--night); }
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; opacity: .8; }
+.house { position: relative; max-width: 480px; margin: 0 auto; overflow: hidden; }
+.stars { position: absolute; inset: 0 0 auto; height: 330px; background-repeat: repeat-x; background-size: 390px 330px;
+  background-image: radial-gradient(1.2px 1.2px at 32px 74px, #fff, transparent), radial-gradient(1px 1px at 88px 22px, #cfd9f5, transparent), radial-gradient(1.4px 1.4px at 140px 98px, #fff, transparent), radial-gradient(1px 1px at 196px 40px, #cfd9f5, transparent),
+    radial-gradient(1.2px 1.2px at 244px 88px, #fff, transparent), radial-gradient(1px 1px at 300px 18px, #fff, transparent), radial-gradient(1.4px 1.4px at 352px 92px, #ffe6bd, transparent), radial-gradient(1px 1px at 16px 150px, #cfd9f5, transparent), radial-gradient(1px 1px at 372px 168px, #fff, transparent); }
+
+.head { position: relative; display: flex; align-items: center; gap: 8px; padding: calc(var(--top) + 12px) 14px 0; }
+.hello { flex: 1; min-width: 0; line-height: 1.3; }
+.hello b { display: block; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hello span { color: #a9afc8; font-size: 14px; font-variant-numeric: tabular-nums; }
+.head .round { background: rgba(24, 24, 44, .8); border-color: rgba(190, 205, 255, .16); }
+
+/* крыша: два кадра с разными горящими лампочками */
+.roof { position: relative; margin: 2px -4px -9px; z-index: 2; }
+.roof img { width: 100%; height: auto; }
+.roof img + img { position: absolute; inset: 0; animation: bulbs 1.3s steps(1) infinite; }
+@keyframes bulbs { 50% { opacity: 0; } }
+.smoke { position: absolute; left: 85.5%; top: 21%; width: 16px; height: 16px; border-radius: 50%; background: rgba(190, 200, 230, .3); filter: blur(5px); animation: smoke 5s linear infinite; }
+.smoke + .smoke { animation-delay: -1.7s; } .smoke + .smoke + .smoke { animation-delay: -3.4s; }
+@keyframes smoke { from { transform: none; opacity: 0; } 15% { opacity: 1; } to { transform: translate(26px, -92px) scale(3.2); opacity: 0; } }
+
+.wall { position: relative; background: linear-gradient(180deg, rgba(0, 0, 0, .62), transparent 46px), url(art/brick.webp?v=1) 0 0 / 240px 144px; box-shadow: inset 14px 0 24px -14px #000, inset -14px 0 24px -14px #000; }
+
+/* окно с игрой */
+.win { position: relative; display: block; width: 100%; text-align: center; transition: transform .12s ease; }
+.win:active { transform: scale(.975); }
+.win img { position: relative; width: 100%; height: auto; }
+.win .nm { position: relative; display: block; margin-top: 2px; font: 400 15px/1.2 var(--display); text-wrap: balance; }
+.win .ds { position: relative; display: block; margin-top: 4px; font-size: 14px; line-height: 1.3; color: #b8a698; text-wrap: balance; }
+.win .ds.best { color: var(--lamp); font-weight: 600; }
+/* свет из окна ложится на кирпич */
+.lit::before { content: ''; position: absolute; left: -16%; right: -16%; top: -12%; bottom: -6%; background: radial-gradient(closest-side, rgba(255, 160, 70, .34), rgba(255, 150, 60, .12) 58%, transparent); pointer-events: none; }
+.lit img { animation: on .5s steps(1) backwards; animation-delay: var(--d, 0s); }
+.lit::before { animation: spill .5s steps(1) backwards; animation-delay: var(--d, 0s); }
+@keyframes on { 0% { filter: brightness(.22) saturate(.6); } 30% { filter: none; } 45% { filter: brightness(.3) saturate(.6); } 70% { filter: none; } }
+@keyframes spill { 0% { opacity: 0; } 30% { opacity: 1; } 45% { opacity: 0; } 70% { opacity: 1; } }
+
+.big { padding: 26px 12px 0; }
+.big.last { padding: 0 12px 34px; }
+.big.last .nm { font-size: 20px; }
+.big .nm { font-size: 25px; margin-top: 4px; }
+.big .ds { font-size: 16px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 14px; padding: 30px 16px 30px; align-items: start; }
+.ledge { position: relative; margin: 0 -4px; }
+.ledge img { width: 100%; height: auto; }
+.wall h2 { margin: 0; padding: 4px 16px 0; text-align: center; font: 400 19px/1.2 var(--display); color: #a9bbdf; }
+.three { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px 8px; padding: 18px 12px 26px; }
+.three .win { width: calc((100% - 16px) / 3); }
+.three .nm { font: 600 14px/1.25 'Golos Text', sans-serif; color: #a69aa0; }
+.win.try img { animation: try .7s steps(1); }
+@keyframes try { 0%, 30%, 62% { filter: brightness(1.9); } 12%, 48% { filter: brightness(.7); } 80% { filter: none; } }
+.street { display: block; width: 100%; height: auto; margin-bottom: -1px; }
+.under { height: calc(var(--bottom) + 14px); background: #6f86b3; }
+@media (max-width: 350px) { .two { gap: 22px 8px; padding-inline: 10px; } }
 </style>
 </head>
 <body>
 <canvas id="snow"></canvas>
-<div class="aurora"></div>
-<div class="page">
-  <div class="garland"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="head">
-    <div class="ava" id="ava">🎄</div>
-    <div class="hello"><b id="hello">Привет!</b><small id="cd"></small></div>
-    <button class="round" id="btnSfx">🔊</button>
-    <button class="round" id="btnMusic">🎵</button>
-  </div>
-  <div class="logo">
-    <h1>Игротека</h1>
-    <div><span>❄</span><span>Новогодний сборник игр</span><span>❄</span></div>
-  </div>
-  <button class="hero" id="hero">
-    <div class="h-ico">🚢</div>
-    <div>
-      <b>Морской бой</b>
-      <p>Новогодняя 3D-битва флотов. Играй с ботом или с друзьями онлайн</p>
-      <div class="tags"><span class="tag new">Хит</span><span class="tag">3D</span><span class="tag">Онлайн</span></div>
-    </div>
-  </button>
-  <div class="filters" id="filters"></div>
-  <div class="grid" id="grid"></div>
-  <div class="foot">🎄 Скоро здесь появятся новые игры</div>
+<div class="house">
+  <div class="stars"></div>
+  <header class="head">
+    <div class="hello"><b id="hello">Привет!</b><span id="cd"></span></div>
+    <button class="round" id="btnSfx" aria-label="Звуки"></button>
+    <button class="round" id="btnMusic" aria-label="Музыка"><i data-icon="music"></i></button>
+  </header>
+  <h1 class="roof" aria-label="Игротека">
+    <img src="art/roof-a.webp?v=1" width="1080" height="560" alt=""><img src="art/roof-b.webp?v=1" width="1080" height="560" alt="">
+  </h1>
+  <main class="wall">
+    <div class="big" id="big"></div>
+    <div class="two" id="ready"></div>
+    <div class="big last" id="santa"></div>
+    <div class="ledge"><img src="art/ledge.webp?v=1" width="1080" height="130" alt=""></div>
+    <h2>Скоро откроем</h2>
+    <div class="three" id="soon"></div>
+    <img class="street" src="art/street.webp?v=1" width="1080" height="640" alt="" loading="lazy">
+  </main>
+  <div class="under"></div>
 </div>
 <script type="module" src="hub/hub.js"></script>
 </body>

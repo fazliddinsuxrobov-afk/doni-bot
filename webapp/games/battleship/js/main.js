@@ -4,6 +4,9 @@ import { audio } from './audio.js';
 import { I18N, t, setLang, getLang } from './i18n.js';
 import { Net } from './net.js';
 import * as L from './logic.js';
+import { art, icon, hydrateIcons } from '../../../core/art.js';
+
+hydrateIcons();
 
 const tg = window.Telegram?.WebApp;
 const $ = s => document.querySelector(s);
@@ -113,7 +116,7 @@ function confirmBox(text) {
 function avaColor(nick) {
   let h = 0;
   for (const ch of String(nick || '?')) h = (h * 31 + ch.codePointAt(0)) % 360;
-  return `linear-gradient(135deg, hsl(${h} 75% 58%), hsl(${(h + 40) % 360} 70% 42%))`;
+  return `hsl(${h} 42% 36%)`;
 }
 function ava(el, nick) { el.textContent = [...String(nick || '?')][0]; el.style.background = avaColor(nick); }
 function avaHtml(nick) { return `<div class="ava" style="background:${avaColor(nick)}">${esc([...String(nick || '?')][0])}</div>`; }
@@ -217,7 +220,7 @@ function renderProfile() {
   if (me && me.nick) {
     ava($('#pAva'), me.nick);
     $('#pNick').textContent = me.nick;
-    $('#pStats').textContent = `🏆 ${me.wins} · ${t('wins_short')}`;
+    $('#pStats').textContent = `${t('wins_short')}: ${me.wins}`;
   }
   const inc = S.friends.incoming.length;
   $('#onlineBadge').hidden = !inc;
@@ -261,7 +264,7 @@ function renderSetup() {
   if (!online || !st?.opp) { line.hidden = true; return; }
   line.hidden = false;
   const name = st.opp.nick;
-  line.textContent = S.ready ? t('wait_opp_place', { name }) : st.opp.ready ? t('opp_ready', { name }) : `⚓ ${name}`;
+  line.textContent = S.ready ? t('wait_opp_place', { name }) : st.opp.ready ? t('opp_ready', { name }) : name;
   requestAnimationFrame(updateInsets);
 }
 
@@ -555,7 +558,7 @@ function renderBattle(pulse = false) {
   const myShips = online ? (st?.me.ships || []) : (S.my?.ships || []);
   $('#pipsMe').innerHTML = pipsHtml(myShips);
   $('#pipsFoe').innerHTML = pipsHtml(foeFleet());
-  const foeName = online ? (st?.opp?.nick || '—') : `${{ easy: '☃️', mid: '🎅', hard: '❄️' }[S.diff]} ${t(S.diff)}`;
+  const foeName = online ? (st?.opp?.nick || '—') : t(S.diff);
   $('#foeName').textContent = foeName;
   const myTurn = online ? st?.turn === st?.you : S.turn === 'me';
   const over = online ? st?.phase === 'over' : S.over;
@@ -619,7 +622,7 @@ function leaveToMenu() {
 function showResult(r) {
   const card = $('#resultCard');
   card.classList.toggle('lose', !r.win);
-  $('#rEmoji').textContent = r.emoji || (r.win ? '🏆' : '🌊');
+  $('#rEmoji').src = art(r.win ? 'ship' : 'ship-sunk');
   $('#rTitle').textContent = r.title;
   $('#rSub').textContent = r.sub;
   $('#rRecord').hidden = !r.record;
@@ -824,8 +827,7 @@ function renderOnline() {
   if (!me) return;
   ava($('#oAva'), me.nick);
   $('#oNick').textContent = me.nick || '';
-  $('#oSub').textContent = `${me.wins} ${t('wins_short')} · ${me.losses} 💀`;
-  $('#oWins').textContent = `🏆 ${me.wins}`;
+  $('#oSub').textContent = `${t('wins_short')}: ${me.wins} · ${t('losses_short')}: ${me.losses}`;
   renderProfile();
   if (S.tab === 'friends') renderFriends();
   if (S.tab === 'search') renderSearch();
@@ -837,33 +839,33 @@ function renderFriends() {
   let h = '';
   if (incoming.length) {
     h += `<div class="sec">${t('requests')}</div>`;
-    h += incoming.map(u => `<div class="row">${avaHtml(u.nick)}<div class="info"><b>${esc(u.nick)}</b><small>🏆 ${u.wins}</small></div>
+    h += incoming.map(u => `<div class="row">${avaHtml(u.nick)}<div class="info"><b>${esc(u.nick)}</b><small>${t('wins_short')}: ${u.wins}</small></div>
       <button class="mini green" data-act="accept" data-id="${u.id}">${t('accept')}</button>
-      <button class="x" data-act="decline" data-id="${u.id}">✕</button></div>`).join('');
+      <button class="x" data-act="decline" data-id="${u.id}">${icon('close')}</button></div>`).join('');
   }
   if (friends.length) {
     h += `<div class="sec">${t('tab_friends')} · ${friends.length}</div>`;
     h += friends.map(u => `<div class="row">${avaHtml(u.nick)}<div class="info"><b>${esc(u.nick)}</b>${statusHtml(u.status)}</div>
-      <button class="mini red" data-act="challenge" data-id="${u.id}" ${u.status === 'online' ? '' : 'disabled'}>⚔️ ${t('challenge')}</button>
-      <button class="x" data-act="remove" data-id="${u.id}" data-nick="${esc(u.nick)}">✕</button></div>`).join('');
+      <button class="mini red" data-act="challenge" data-id="${u.id}" ${u.status === 'online' ? '' : 'disabled'}>${t('challenge')}</button>
+      <button class="x" data-act="remove" data-id="${u.id}" data-nick="${esc(u.nick)}">${icon('close')}</button></div>`).join('');
   }
   if (outgoing.length) {
     h += `<div class="sec">${t('outgoing')}</div>`;
     h += outgoing.map(u => `<div class="row">${avaHtml(u.nick)}<div class="info"><b>${esc(u.nick)}</b><small>${t('sent')}</small></div>
-      <button class="x" data-act="decline" data-id="${u.id}">✕</button></div>`).join('');
+      <button class="x" data-act="decline" data-id="${u.id}">${icon('close')}</button></div>`).join('');
   }
-  if (!friends.length && !incoming.length) h += `<div class="empty"><div class="e-ico">🎄</div>${t('no_friends')}</div>`;
+  if (!friends.length && !incoming.length) h += `<div class="empty">${t('no_friends')}</div>`;
   $('#tabFriends').innerHTML = h;
 }
 
 function renderSearch() {
   const list = $('#searchList');
-  if (!S.searchQ) { list.innerHTML = `<div class="empty"><div class="e-ico">🔎</div>${t('search_hint')}</div>`; return; }
+  if (!S.searchQ) { list.innerHTML = `<div class="empty">${t('search_hint')}</div>`; return; }
   if (!S.searchItems) { list.innerHTML = ''; return; }
-  if (!S.searchItems.length) { list.innerHTML = `<div class="empty"><div class="e-ico">🤷</div>${t('not_found')}</div>`; return; }
+  if (!S.searchItems.length) { list.innerHTML = `<div class="empty">${t('not_found')}</div>`; return; }
   list.innerHTML = S.searchItems.map(u => {
     let act;
-    if (u.rel === 'friend') act = u.status === 'online' ? `<button class="mini red" data-act="challenge" data-id="${u.id}">⚔️ ${t('challenge')}</button>` : `<button class="mini ghost" disabled>${t('in_friends')}</button>`;
+    if (u.rel === 'friend') act = u.status === 'online' ? `<button class="mini red" data-act="challenge" data-id="${u.id}">${t('challenge')}</button>` : `<button class="mini ghost" disabled>${t('in_friends')}</button>`;
     else if (u.rel === 'out') act = `<button class="mini ghost" disabled>${t('sent')}</button>`;
     else if (u.rel === 'in') act = `<button class="mini green" data-act="accept" data-id="${u.id}">${t('accept')}</button>`;
     else act = `<button class="mini green" data-act="add" data-id="${u.id}">＋ ${t('add')}</button>`;
@@ -874,10 +876,10 @@ function renderSearch() {
 function renderTop() {
   const box = $('#tabTop');
   if (!S.top) { box.innerHTML = ''; return; }
-  if (!S.top.items.length) { box.innerHTML = `<div class="empty"><div class="e-ico">🏆</div>${t('top_empty')}</div>`; return; }
-  const medal = k => ['🥇', '🥈', '🥉'][k] || k + 1;
+  if (!S.top.items.length) { box.innerHTML = `<div class="empty">${t('top_empty')}</div>`; return; }
+  const medal = k => k + 1;
   box.innerHTML = S.top.items.map((u, k) => `<div class="row${u.id === S.me?.id ? ' mine' : ''}"><div class="rank">${medal(k)}</div>${avaHtml(u.nick)}
-    <div class="info"><b>${esc(u.nick)}</b><small>${u.wins} ${t('wins_short')} · ${u.losses} 💀</small></div><div class="wins">🏆 ${u.wins}</div></div>`).join('')
+    <div class="info"><b>${esc(u.nick)}</b><small>${t('wins_short')}: ${u.wins} · ${t('losses_short')}: ${u.losses}</small></div><div class="wins">${u.wins}</div></div>`).join('')
     + (S.top.rank ? `<div class="empty">${t('your_rank', { n: S.top.rank })}</div>` : '');
 }
 
@@ -1089,14 +1091,13 @@ async function applyState(st, fast) {
 function showOnlineResult(st) {
   const win = st.winner === st.you;
   const name = st.opp?.nick || '';
-  let title = win ? t('win_t') : t('lose_t'), sub = win ? t('win_friend', { name }) : t('lose_friend', { name }), emoji;
+  let title = win ? t('win_t') : t('lose_t'), sub = win ? t('win_friend', { name }) : t('lose_friend', { name });
   if (st.reason === 'left') {
     title = t('left_t');
     sub = st.winner == null ? t('left_place') : win ? t('left_win') : t('lose_friend', { name });
-    emoji = win ? '🏳️' : '🌊';
   }
   if (st.winner === st.you) world.setView('enemy');
-  showResult({ win, title, sub, emoji, noView: st.winner == null, shots: st.me.stats.shots, hits: st.me.stats.hits, time: st.elapsed });
+  showResult({ win, title, sub, noView: st.winner == null, shots: st.me.stats.shots, hits: st.me.stats.hits, time: st.elapsed });
   updateOnlineResult(st);
 }
 
@@ -1218,7 +1219,7 @@ function bindUI() {
 }
 
 function renderToggles() {
-  $('#btnSound').textContent = S.prefs.sfx ? '🔊' : '🔇';
+  $('#btnSound').innerHTML = icon(S.prefs.sfx ? 'sound' : 'mute');
   $('#btnSound').classList.toggle('off', !S.prefs.sfx);
   $('#btnMusic').classList.toggle('off', !S.prefs.music);
 }
@@ -1228,8 +1229,8 @@ function initTelegram() {
   try {
     tg.ready();
     tg.expand();
-    if (tgv('6.1')) { tg.setHeaderColor('#050d1f'); tg.setBackgroundColor('#050d1f'); }
-    if (tgv('7.10')) tg.setBottomBarColor('#050d1f');
+    if (tgv('6.1')) { tg.setHeaderColor('#070a16'); tg.setBackgroundColor('#070a16'); }
+    if (tgv('7.10')) tg.setBottomBarColor('#070a16');
     if (tgv('7.7')) tg.disableVerticalSwipes();
     if (tgv('6.1')) tg.BackButton.onClick(goBack);
   } catch (e) { /* старый клиент */ }
@@ -1239,7 +1240,7 @@ function initTelegram() {
 
 function fatal(text) {
   const el = $('#fatal');
-  el.innerHTML = `<div style="font-size:56px">🎄</div><div>${esc(text)}</div>`;
+  el.innerHTML = `<div>${esc(text)}</div>`;
   el.hidden = false;
   $('#loader').classList.add('done');
 }

@@ -99,12 +99,14 @@ void main() {
   float m = max(dot(R, uMoonDir), 0.0);
   float patches = noise(vW.xz * 0.18 + vec2(uTime * 0.03, -uTime * 0.02)) * 0.6 + noise(vW.xz * 0.47 - uTime * 0.05) * 0.4;
   vec3 col = mix(uDeep * (0.7 + 0.6 * patches), sky, fres);
-  col += vec3(0.5, 0.7, 1.0) * pow(max(dot(Nn, normalize(V + uMoonDir)), 0.0), 120.0) * 0.6;
-  col += vec3(0.85, 0.92, 1.0) * (pow(m, 600.0) * 5.0 + pow(m, 60.0) * 0.3);
+  col += vec3(0.5, 0.7, 1.0) * pow(max(dot(Nn, normalize(V + uMoonDir)), 0.0), 120.0) * 0.32;
+  col += vec3(0.85, 0.92, 1.0) * (pow(m, 600.0) * 2.6 + pow(m, 60.0) * 0.12);
   board(vW.xz, uBoards.xy, 0.0, uActive.x, col);
   board(vW.xz, uBoards.zw, 1.0, uActive.y, col);
   float fog = 1.0 - exp(-pow(dist * uFogD, 1.6));
-  col = mix(col, uFogCol, fog);
+  float mf = max(dot(-V, uMoonDir), 0.0);
+  vec3 haze = uFogCol + vec3(0.75, 0.85, 1.0) * (pow(mf, 220.0) * 0.45 + pow(mf, 10.0) * 0.07);
+  col = mix(col, haze, fog);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -183,7 +185,7 @@ export class World {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     r.setPixelRatio(this.dpr);
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.08;
+    r.toneMappingExposure = 0.94;
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1500);
@@ -206,7 +208,7 @@ export class World {
     const hemi = new THREE.HemisphereLight(0x9cbcff, 0x0b1a33, 0.95);
     const moon = new THREE.DirectionalLight(0xcfe0ff, 1.7);
     moon.position.copy(MOON).multiplyScalar(60);
-    const warm = new THREE.DirectionalLight(0xffa860, 0.7);
+    const warm = new THREE.DirectionalLight(0xffa860, 1.3);
     warm.position.set(30, 12, 40);
     this.scene.add(hemi, moon, warm, new THREE.AmbientLight(0x6080b0, 0.25));
 
@@ -234,7 +236,7 @@ export class World {
       uniforms: {
         uTime: { value: 0 },
         uTop: { value: new THREE.Color(0x030817) },
-        uHor: { value: new THREE.Color(0x173a63) },
+        uHor: { value: new THREE.Color(0x1b2a52) },
         uMoonDir: { value: MOON },
         uAur1: { value: new THREE.Color(0x22f0a0) },
         uAur2: { value: new THREE.Color(0x8a5cff) },
@@ -256,12 +258,12 @@ export class World {
       uniforms: {
         uTime: { value: 0 }, uGrid: { value: 0 }, uFogD: { value: 0.0065 },
         uMoonDir: { value: MOON },
-        uSkyTop: { value: new THREE.Color(0x0a1a3a) }, uSkyHor: { value: new THREE.Color(0x2a5c8a) },
+        uSkyTop: { value: new THREE.Color(0x0a1a3a) }, uSkyHor: { value: new THREE.Color(0x24406e) },
         uDeep: { value: new THREE.Color(0x082a4c) }, uTile: { value: new THREE.Color(0x3aa6e0) },
-        uLine: { value: new THREE.Color(0x9fdcff) }, uHitCol: { value: new THREE.Color(0xff3045) },
+        uLine: { value: new THREE.Color(0xffdca8) }, uHitCol: { value: new THREE.Color(0xff3045) },
         uMissCol: { value: new THREE.Color(0xc9ecff) }, uAimCol: { value: new THREE.Color(0xffd166) },
         uOkCol: { value: new THREE.Color(0x3ef07f) }, uBadCol: { value: new THREE.Color(0xff4d6d) },
-        uFogCol: { value: new THREE.Color(0x173a63) },
+        uFogCol: { value: new THREE.Color(0x1b2a52) },
         uBoards: { value: new THREE.Vector4(CENTER.player.x, CENTER.player.z, CENTER.enemy.x, CENTER.enemy.z) },
         uActive: { value: this.active },
         uCells: { value: this.cellTex },

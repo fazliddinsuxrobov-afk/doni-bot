@@ -1,6 +1,9 @@
 // «Найди пары»: открывай по две карточки и ищи одинаковые.
-import { $, $$, sound, haptic, snow, initPage, toHub, shuffle, sleep, fmtTime, result, closeResult, saveBest } from '../../core/core.js';
-import { ART, ART_KEYS } from './art.js';
+import { $, $$, sound, haptic, art, img, initPage, toHub, shuffle, sleep, fmtTime, result, closeResult, saveBest } from '../../core/core.js';
+
+const ART_KEYS = ['tree', 'snowman', 'gift', 'star', 'ball', 'sock', 'bell', 'flake', 'mitten', 'cane', 'candle', 'hat'];
+ART_KEYS.forEach(k => { new Image().src = art(k); });
+const BACK = '<svg viewBox="0 0 100 100">' + [0, 60, 120].map(a => `<g transform="rotate(${a} 50 50)"><path d="M50 8V92M39 17l11 11 11-11M39 83l11-11 11 11"/></g>`).join('') + '</svg>';
 
 const LEVELS = { e: { cols: 3, pairs: 6 }, m: { cols: 4, pairs: 8 }, h: { cols: 4, pairs: 10 } };
 let level = localStorage.getItem('memory_level') || 'm';
@@ -21,7 +24,7 @@ function start() {
   const board = $('#board');
   board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   board.innerHTML = cards.map((c, i) => `<button class="c" data-i="${i}" style="animation-delay:${i * 35}ms">
-    <div class="b"></div><div class="f"><svg viewBox="0 0 100 100">${ART[c.k]}</svg></div></button>`).join('');
+    <div class="b">${BACK}</div><div class="f" data-k="${c.k}">${img(c.k)}</div></button>`).join('');
   $$('#levels button').forEach(b => b.classList.toggle('on', b.dataset.l === level));
   fitBoard();
 }
@@ -33,7 +36,7 @@ function fitBoard() {
   const board = $('#board');
   const top = board.getBoundingClientRect().top;
   const availH = innerHeight - top - 24;
-  const maxW = Math.min(460, ((availH - (rows - 1) * 10) / rows) * 0.75 * cols + (cols - 1) * 10);
+  const maxW = Math.min(492, ((availH - (rows - 1) * 9) / rows) * 0.8 * cols + (cols - 1) * 9);
   board.style.maxWidth = `${Math.max(240, maxW)}px`;
 }
 
@@ -83,7 +86,7 @@ async function flip(i) {
 function showCombo(n) {
   const el = document.createElement('div');
   el.className = 'combo';
-  el.textContent = `Комбо ×${n}!`;
+  el.textContent = `${n} подряд!`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 950);
 }
@@ -94,14 +97,13 @@ async function finish() {
   const { record, best } = await saveBest(`memory:${level}`, moves, true);
   await sleep(600);
   result({
-    icon: '🎄', title: 'Все пары!', sub: `Уровень: ${{ e: 'лёгкий', m: 'средний', h: 'сложный' }[level]}`, record,
+    icon: 'gift', title: 'Все пары найдены', sub: `Уровень: ${{ e: 'лёгкий', m: 'средний', h: 'сложный' }[level]}`, record,
     stats: [[moves, 'ходов'], [fmtTime(sec), 'время'], [best, 'рекорд']],
-    buttons: [{ text: 'Ещё раз', cls: 'btn-primary snowcap', onClick: start }, { text: 'Все игры', onClick: toHub }],
+    buttons: [{ text: 'Ещё раз', cls: 'btn-primary', onClick: start }, { text: 'Все игры', onClick: toHub }],
   });
 }
 
 initPage({ music: 'music_menu' });
-snow($('#snow'), 40);
 $('#btnBack').addEventListener('click', toHub);
 $('#board').addEventListener('click', e => { const b = e.target.closest('.c'); if (b) flip(+b.dataset.i); });
 $('#levels').addEventListener('click', e => {

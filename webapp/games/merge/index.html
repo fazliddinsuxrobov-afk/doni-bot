@@ -3,60 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080d1b">
+<meta name="theme-color" content="#171013">
 <title>Снежный ком</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../core/ui.css">
 <style>
-.scores { display: flex; gap: 10px; justify-content: center; margin: 4px 0 12px; }
-.score { min-width: 104px; padding: 8px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); text-align: center; position: relative; }
-.score small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-.score b { font-size: 24px; font-weight: 900; }
-.plus { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); color: var(--gold); font-weight: 900; font-size: 18px; pointer-events: none; animation: plus .8s ease forwards; }
-@keyframes plus { to { opacity: 0; transform: translate(-50%, -34px); } }
-.wrap { --gap: 10px; position: relative; width: min(100%, 420px, calc(100vh - 290px)); margin: 0 auto; aspect-ratio: 1; padding: var(--gap); border-radius: 22px;
-  background: linear-gradient(160deg, #131b30, #0a0f1c); border: 1px solid rgba(150, 175, 230, .14); box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05);
-  touch-action: none; user-select: none; -webkit-user-select: none; }
-.cells, .tiles { position: absolute; inset: var(--gap); display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: var(--gap); }
-.cells div { border-radius: 14px; background: rgba(255, 255, 255, .035); box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
-.tiles { display: block; }
+.scores { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 14px; border-block: 1px solid var(--line); }
+.score { position: relative; padding: 9px 4px 10px; text-align: center; }
+.score + .score { border-left: 1px solid var(--line); }
+.score small { display: block; font-size: 14px; color: var(--muted); }
+.score b { font: 400 27px/1.15 var(--display); }
+.plus { position: absolute; right: 12%; top: 12px; color: var(--lamp); font: 400 17px/1 var(--display); pointer-events: none; animation: plus .8s ease forwards; }
+@keyframes plus { to { opacity: 0; transform: translateY(-22px); } }
+.wrap { --gap: 9px; position: relative; width: min(100%, calc(100vh - 330px)); min-width: 270px; margin: 0 auto; aspect-ratio: 1; border-radius: 16px; background: #0f0a0c; box-shadow: inset 0 0 0 1px var(--line), inset 0 6px 18px #000; touch-action: none; }
+.cells, .tiles { position: absolute; inset: var(--gap); }
+.cells { display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: var(--gap); }
+.cells div { border-radius: 11px; background: #211618; }
 .t { position: absolute; width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4); left: 0; top: 0;
   transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap)))); transition: transform .11s ease-out; z-index: 1; }
 .t.dead { z-index: 0; }
-.t i { position: absolute; inset: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-style: normal;
-  background: var(--bg); color: var(--fg, #fff); box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.35), 0 4px 10px rgba(0,0,0,.3); overflow: hidden; }
-.t i::before { content: ''; position: absolute; left: 8%; right: 8%; top: -6px; height: 14px; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: rgba(235, 242, 252, .8); opacity: var(--cap, 0); }
-.t em { font-style: normal; font-size: calc(var(--s) * .3); line-height: 1; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
-.t b { font-weight: 900; font-size: calc(var(--s) * var(--fs, .3)); line-height: 1.05; text-shadow: 0 2px 0 rgba(0,0,0,.18); }
-.t.new i { animation: spawn .18s ease-out; }
-.t.pop i { animation: pop2 .2s ease-out; }
-@keyframes spawn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes pop2 { 50% { transform: scale(1.16); } }
-.controls { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
-.hint { text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+.t .in { position: absolute; inset: 0; border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); color: var(--fg); box-shadow: inset 0 1.5px 0 rgba(255, 235, 205, .22), inset 0 -4px 0 rgba(0, 0, 0, .26); }
+.t img { width: 58%; margin: -4% 0 -3%; }
+.t b { font: 400 calc(var(--s) * var(--fs)) / 1 var(--display); }
+.t.new .in { animation: spawn .18s ease-out; }
+.t.pop .in { animation: pop2 .2s ease-out; }
+@keyframes spawn { from { transform: scale(.2); opacity: 0; } }
+@keyframes pop2 { 50% { transform: scale(1.13); } }
+.controls { display: flex; gap: 10px; margin-top: 18px; }
+.hint { text-align: center; color: var(--muted); font-size: 15px; line-height: 1.4; margin: 16px 0 0; text-wrap: balance; }
 </style>
 </head>
 <body>
-<canvas id="snow"></canvas>
 <div class="page">
-  <div class="topbar">
-    <button class="round" id="btnBack">←</button>
-    <div class="title">☃️ Снежный ком</div>
-  </div>
-  <div class="scores">
-    <div class="score" id="scoreBox"><small>Счёт</small><b id="score">0</b></div>
-    <div class="score"><small>Рекорд</small><b id="best">0</b></div>
-  </div>
-  <div class="wrap" id="wrap">
-    <div class="cells"></div>
-    <div class="tiles" id="tiles"></div>
-  </div>
+  <div class="topbar"><button class="round" id="btnBack" aria-label="В меню"><i data-icon="back"></i></button><h1 class="title">Снежный ком</h1></div>
+  <div class="scores"><div class="score" id="scoreBox"><small>Счёт</small><b id="score">0</b></div><div class="score"><small>Рекорд</small><b id="best">0</b></div></div>
+  <div class="wrap" id="wrap"><div class="cells"></div><div class="tiles" id="tiles"></div></div>
   <div class="controls">
-    <button class="btn btn-glass small" id="btnUndo">↶ Назад <span id="undos"></span></button>
-    <button class="btn btn-primary small snowcap" id="btnNew">Новая игра</button>
+    <button class="btn btn-second small" id="btnUndo"><i data-icon="undo"></i>Назад <span id="undos"></span></button>
+    <button class="btn btn-second small" id="btnNew">Новая игра</button>
   </div>
-  <div class="hint">Свайпай, чтобы сдвигать. Одинаковые снежки слипаются в ком побольше.</div>
+  <p class="hint">Сдвигай поле пальцем. Две одинаковые фишки слипаются в одну побольше.</p>
 </div>
 <script type="module" src="game.js"></script>
 </body>

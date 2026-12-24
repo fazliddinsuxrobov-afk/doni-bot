@@ -3,33 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080d1b">
+<meta name="theme-color" content="#060814">
 <title>Летучий снеговик</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../core/ui.css">
 <style>
-html, body { overflow: hidden; }
+html, body { overflow: hidden; background: #060814; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.hud { position: fixed; left: 0; right: 0; top: calc(var(--top) + 10px); display: flex; align-items: center; gap: 10px; padding: 0 14px; pointer-events: none; z-index: 5; }
-.hud > * { pointer-events: auto; }
-.big { position: fixed; left: 0; right: 0; top: calc(var(--top) + 70px); text-align: center; font-size: 64px; font-weight: 900; color: #fff; z-index: 4; pointer-events: none;
-  text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 0 24px rgba(120, 200, 255, .6); }
-.ready { position: fixed; left: 0; right: 0; bottom: calc(var(--bottom) + 16%); text-align: center; z-index: 4; pointer-events: none; animation: bob 1.4s ease-in-out infinite; }
-.ready h2 { margin: 0 0 6px; font-size: 26px; font-weight: 900; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
-.ready p { margin: 0; color: #d8ecff; font-size: 15px; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.hud { position: fixed; left: 0; right: 0; top: calc(var(--top) + 10px); display: flex; justify-content: space-between; align-items: center; padding: 0 14px; z-index: 5; pointer-events: none; }
+.hud > * { pointer-events: auto; background: rgba(16, 18, 38, .82); border-color: rgba(190, 205, 255, .16); }
+.big { position: fixed; left: 0; right: 0; top: calc(var(--top) + 62px); text-align: center; font: 400 58px/1 var(--display); z-index: 4; pointer-events: none; text-shadow: 0 4px 0 rgba(4, 6, 18, .75); }
+.ready { position: fixed; left: 24px; right: 24px; top: 57%; text-align: center; z-index: 4; pointer-events: none; }
+.ready h1 { margin: 0 0 8px; font: 400 24px/1.2 var(--display); text-shadow: 0 3px 0 rgba(4, 6, 18, .75); text-wrap: balance; }
+.ready p { margin: 0; color: #c9d3ee; font-size: 16px; text-wrap: balance; }
 .ready.hide { display: none; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div class="hud">
-  <button class="round" id="btnBack">←</button>
-  <div style="flex:1"></div>
-  <div class="chip">🏅 <span id="best">0</span></div>
-</div>
-<div class="big" id="score">0</div>
-<div class="ready" id="ready"><h2>Тапни, чтобы взлететь</h2><p>Пролетай между сосульками. Каждый тап — взмах пропеллера.</p></div>
+<div class="hud"><button class="round" id="btnBack" aria-label="В меню"><i data-icon="back"></i></button><div class="chip"><i data-icon="cup"></i><span id="best">0</span></div></div>
+<div class="big" id="score" hidden>0</div>
+<div class="ready" id="ready"><h1>Тапни, чтобы взлететь</h1><p>Каждый тап — взмах пропеллера. Не задень льдины.</p></div>
 <script type="module" src="game.js"></script>
 </body>
 </html>

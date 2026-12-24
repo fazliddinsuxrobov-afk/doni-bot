@@ -382,7 +382,7 @@ class GameServer:
 
     @staticmethod
     async def _cache_headers(request: web.Request, response: web.StreamResponse) -> None:
-        if request.path.startswith(("/sfx/", "/vendor/")) and response.status == 200:
+        if request.path.startswith(("/sfx/", "/vendor/", "/art/", "/fonts/")) and response.status == 200:
             response.headers["Cache-Control"] = "public, max-age=604800"
         elif request.path != "/ws":
             response.headers["Cache-Control"] = "no-cache"

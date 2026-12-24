@@ -1,13 +1,13 @@
 // «Снежный ком»: сдвигай поле, одинаковые фишки слипаются. Цель — 2048.
-import { $, sound, haptic, snow, initPage, toHub, result, closeResult, saveBest, getBest, confirmBox } from '../../core/core.js';
+import { $, sound, haptic, art, img, initPage, toHub, result, closeResult, saveBest, getBest, confirmBox } from '../../core/core.js';
 
 const N = 4, GOAL = 2048, UNDOS = 3, SAVE = 'merge_state';
 const LOOK = {
-  2: ['❄️', '#1d2742', '#c9d6f0'], 4: ['🌨️', '#24335a', '#d8e3fa'], 8: ['⛄', '#1f4b7a', '#fff'], 16: ['🧤', '#1a6a8a', '#fff'],
-  32: ['🧣', '#17704b', '#fff'], 64: ['🍪', '#8f5322', '#fff'], 128: ['🔔', '#a07c18', '#fff'], 256: ['🎁', '#9c2b3a', '#fff'],
-  512: ['🦌', '#62349c', '#fff'], 1024: ['🎄', '#136e44', '#fff'], 2048: ['🌟', 'linear-gradient(140deg,#f2c94c,#d9791a)', '#3a1d00'],
+  2: ['flake', '#2b2333'], 4: ['mitten', '#3b2c44'], 8: ['cane', '#24405e'], 16: ['candle', '#1d5560'], 32: ['bell', '#1f5f45'], 64: ['sock', '#6d531d'],
+  128: ['ball', '#8a4b1b'], 256: ['hat', '#94331f'], 512: ['gift', '#84234a'], 1024: ['snowman', '#573084'], 2048: ['tree', '#f5ab45', '#2a1407'],
 };
-const look = v => LOOK[v] || ['✨', 'linear-gradient(140deg,#b8326a,#4f1fa8)', '#fff'];
+const look = v => { const [pic, bg, fg = '#f6ead8'] = LOOK[v] || ['star', '#f6ead8', '#2a1407']; return [pic, bg, fg]; };
+Object.values(LOOK).forEach(([k]) => { new Image().src = art(k); });
 
 let tiles = [], score = 0, best = 0, undos = UNDOS, won = false, prev = null, nextId = 1, pending = null, over = false;
 
@@ -26,14 +26,13 @@ function makeEl(t) {
   return el;
 }
 function paint(t) {
-  const [icon, bg, fg] = look(t.v);
+  const [pic, bg, fg] = look(t.v);
   const digits = String(t.v).length;
   t.el.style.setProperty('--bg', bg);
   t.el.style.setProperty('--fg', fg);
-  t.el.style.setProperty('--cap', t.v >= 8 ? 1 : 0);
-  t.el.style.setProperty('--fs', digits <= 2 ? .32 : digits === 3 ? .27 : .22);
+  t.el.style.setProperty('--fs', digits <= 2 ? 0.29 : digits === 3 ? 0.25 : 0.2);
   t.el.style.setProperty('--s', `${tileSize()}px`);
-  t.el.innerHTML = `<i><em>${icon}</em><b>${t.v}</b></i>`;
+  t.el.innerHTML = `<div class="in">${img(pic)}<b>${t.v}</b></div>`;
 }
 function place(t) { t.el.style.setProperty('--r', t.r); t.el.style.setProperty('--c', t.c); }
 
@@ -160,18 +159,18 @@ async function finishScore() { const r = await saveBest('merge', score); best = 
 async function winScreen() {
   const { record } = await finishScore();
   result({
-    icon: '🌟', title: 'Звезда собрана!', sub: 'Ты слепил 2048. Можно играть дальше.', record,
+    icon: 'tree', title: 'Ёлка собрана!', sub: 'Ты слепил 2048. Можно играть дальше.', record,
     stats: [[score, 'счёт'], [best, 'рекорд']],
-    buttons: [{ text: 'Играть дальше', cls: 'btn-primary snowcap', onClick: closeResult }, { text: 'Новая игра', onClick: newGame }],
+    buttons: [{ text: 'Играть дальше', cls: 'btn-primary', onClick: closeResult }, { text: 'Новая игра', onClick: newGame }],
   });
 }
 async function loseScreen() {
   const { record } = await finishScore();
   const topTile = Math.max(...tiles.map(t => t.v));
   result({
-    icon: look(topTile)[0], title: record ? 'Новый рекорд!' : 'Ходов больше нет', sub: `Самый большой ком: ${topTile}`, lose: !record, record,
+    icon: look(topTile)[0], title: record ? 'Новый рекорд!' : 'Ходов больше нет', sub: `Самая большая фишка: ${topTile}`, lose: !record, record,
     stats: [[score, 'счёт'], [best, 'рекорд']],
-    buttons: [{ text: 'Ещё раз', cls: 'btn-primary snowcap', onClick: newGame }, { text: 'Все игры', onClick: toHub }],
+    buttons: [{ text: 'Ещё раз', cls: 'btn-primary', onClick: newGame }, { text: 'Все игры', onClick: toHub }],
   });
 }
 
@@ -215,7 +214,6 @@ $('#btnNew').addEventListener('click', async () => {
 });
 
 initPage({ music: 'music_menu' });
-snow($('#snow'), 35);
 best = (await getBest('merge')) || 0;
 try {
   const s = JSON.parse(localStorage.getItem(SAVE) || 'null');

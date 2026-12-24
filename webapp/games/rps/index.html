@@ -3,66 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#080d1b">
+<meta name="theme-color" content="#171013">
 <title>Камень, ножницы, бумага</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../core/ui.css">
 <style>
-.page { display: flex; flex-direction: column; min-height: 100vh; }
-.who { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); }
-.who .ava { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; background: linear-gradient(160deg, #8a2233, #4e0f1c); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
-.who.me .ava { background: linear-gradient(160deg, #1f5a9a, #102f5a); }
-.who .nm { flex: 1; font-weight: 800; font-size: 17px; }
-.who .nm small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
-.pips { display: flex; gap: 6px; }
-.pips i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.3); }
-.pips i.on { background: var(--gold); border-color: #fff3c4; box-shadow: 0 0 10px rgba(255, 209, 102, .8); }
-.arena { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 260px; position: relative; }
-.hand { width: min(34vw, 150px); aspect-ratio: 1; filter: drop-shadow(0 10px 12px rgba(0,0,0,.35)); }
-.hand.top { transform: rotate(180deg); }
-.hand.shake { animation: shakeHand .36s ease-in-out 3; }
-.hand.top.shake { animation-name: shakeHandTop; }
-.hand.reveal { animation: revealHand .35s cubic-bezier(.3, 1.6, .5, 1); }
-.hand.top.reveal { animation-name: revealTop; }
-@keyframes shakeHand { 50% { transform: translateY(-26px) rotate(-8deg); } }
-@keyframes shakeHandTop { 0%, 100% { transform: rotate(180deg); } 50% { transform: rotate(180deg) translateY(-26px) rotate(-8deg); } }
-@keyframes revealHand { from { transform: scale(.6); } }
-@keyframes revealTop { from { transform: rotate(180deg) scale(.6); } to { transform: rotate(180deg); } }
-.hand.lose { opacity: .45; filter: grayscale(.6); }
-.hand.win { filter: drop-shadow(0 0 18px rgba(255, 209, 102, .9)); }
-.verdict { min-height: 44px; font-size: 26px; font-weight: 900; text-align: center; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
-.verdict.pop { animation: pop .35s ease; }
-.verdict.good { color: #6dffa8; } .verdict.bad { color: #ff8095; } .verdict.draw { color: var(--gold); }
-.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
-.pick { border: none; border-radius: 20px; padding: 10px 6px 8px; background: linear-gradient(180deg, #19213a, #10162a); border: 1px solid rgba(150, 175, 230, .14);
-  color: var(--text); font: inherit; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 6px 0 #05070d; transition: transform .1s; }
-.pick svg { width: 64px; height: 64px; }
-.pick:active { transform: translateY(4px); box-shadow: 0 2px 0 #05070d; }
+.santa { display: grid; grid-template-columns: 128px 1fr; align-items: center; gap: 4px; }
+.santa img { width: 128px; margin: -6px 0 -8px -4px; }
+.say { position: relative; justify-self: start; padding: 11px 15px; border-radius: 14px; background: #f3e6cf; color: #2a1a16; font-size: 16px; line-height: 1.3; font-weight: 500; }
+.say::before { content: ''; position: absolute; left: -9px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right: 10px solid #f3e6cf; }
+.score { display: flex; align-items: center; justify-content: space-between; margin: 0 2px; padding: 10px 0; border-block: 1px solid var(--line); font-size: 15px; font-weight: 600; }
+.pips { display: inline-flex; gap: 6px; margin: 0 9px; vertical-align: -1px; }
+.pips i { width: 14px; height: 14px; border-radius: 50%; background: #3a2826; }
+.pips i.on { background: var(--lamp); box-shadow: 0 0 12px rgba(245, 171, 69, .7); }
+.arena { flex: 1; min-height: 210px; display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center; justify-items: center; }
+.hand { width: min(40vw, 168px); filter: drop-shadow(0 16px 12px rgba(0, 0, 0, .55)); transition: opacity .2s, filter .2s; }
+.hand.flip { transform: scaleX(-1); }
+.hand.shake { animation: sh .36s ease-in-out 3; }
+.hand.flip.shake { animation-name: shf; }
+.hand.reveal { animation: rv .3s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes sh { 50% { transform: translateY(-30px) rotate(-10deg); } }
+@keyframes shf { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-30px) rotate(-10deg); } }
+@keyframes rv { from { transform: scale(.6); } }
+.hand.lose { opacity: .35; }
+.hand.win { filter: drop-shadow(0 0 26px rgba(245, 171, 69, .75)); }
+.verdict { grid-column: 1 / -1; min-height: 32px; margin-top: 10px; font: 400 21px/1.2 var(--display); text-align: center; text-wrap: balance; }
+.verdict.good { color: var(--lamp); } .verdict.bad { color: var(--bad); }
+.verdict.pop { animation: pop .3s ease; }
+.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
+.pick { border-radius: 14px; padding: 8px 4px 11px; background: var(--wood2); box-shadow: inset 0 1px 0 rgba(255, 235, 205, .14), 0 4px 0 #0d0809; font-weight: 600; font-size: 16px; transition: transform .1s, opacity .2s; }
+.pick img { width: 82px; margin: 0 auto 2px; }
+.pick:active { transform: translateY(3px); }
 .pick:disabled { opacity: .5; }
-.foot { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
 </style>
 </head>
 <body>
-<canvas id="snow"></canvas>
 <div class="page">
-  <div class="topbar">
-    <button class="round" id="btnBack">←</button>
-    <div class="title">✊ Камень, ножницы, бумага</div>
-  </div>
-  <div class="who"><div class="ava">🎅</div><div class="nm">Дед Мороз<small id="taunt">Ну что, сыграем до трёх побед?</small></div><div class="pips" id="pipsBot"></div></div>
-  <div class="arena">
-    <svg class="hand top" id="handBot" viewBox="0 0 100 100"></svg>
-    <div class="verdict" id="verdict">Выбирай!</div>
-    <svg class="hand" id="handMe" viewBox="0 0 100 100"></svg>
-  </div>
-  <div class="who me"><div class="ava">🧒</div><div class="nm">Ты<small id="streak">Серия побед: 0</small></div><div class="pips" id="pipsMe"></div></div>
+  <div class="topbar"><button class="round" id="btnBack" aria-label="В меню"><i data-icon="back"></i></button><h1 class="title">Камень, ножницы, бумага</h1></div>
+  <div class="santa"><img src="../../art/santa.webp?v=1" width="256" height="256" alt="Дед Мороз"><div class="say" id="taunt"></div></div>
+  <div class="score"><span>Дед Мороз<span class="pips" id="pipsBot"></span></span><span><span class="pips" id="pipsMe"></span>Ты</span></div>
+  <div class="arena"><img class="hand" id="handBot" alt=""><img class="hand" id="handMe" alt=""><div class="verdict" id="verdict"></div></div>
   <div class="picks" id="picks">
-    <button class="pick" data-m="rock"><svg viewBox="0 0 100 100" data-art="rock"></svg>Камень</button>
-    <button class="pick" data-m="scissors"><svg viewBox="0 0 100 100" data-art="scissors"></svg>Ножницы</button>
-    <button class="pick" data-m="paper"><svg viewBox="0 0 100 100" data-art="paper"></svg>Бумага</button>
+    <button class="pick" data-m="rock"><img src="../../art/rock.webp?v=1" width="256" height="256" alt="">Камень</button>
+    <button class="pick" data-m="scissors"><img src="../../art/scissors.webp?v=1" width="256" height="256" alt="">Ножницы</button>
+    <button class="pick" data-m="paper"><img src="../../art/paper.webp?v=1" width="256" height="256" alt="">Бумага</button>
   </div>
-  <div class="foot">Камень тупит ножницы, ножницы режут бумагу, бумага заворачивает камень.</div>
 </div>
 <script type="module" src="game.js"></script>
 </body>
