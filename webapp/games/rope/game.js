@@ -14,7 +14,7 @@ const CH = [
 ], PART = 20, AHEAD = 3; // открыты пройденные и ещё три следующих
 const TIP = { 0: 'Проведи по нитке', 20: 'Барабан подбросит подарок', 40: 'Нажми на пузырь, чтобы лопнул', 60: 'Сосульки теперь ездят', 61: 'Мешок теперь ездит' };
 const KEY = 'rope_stars', S = stage($('#game'), { w: W, h: H }), IMG = pics(['gift', 'sack', 'star', 'fan']), fx = particles();
-let done = [], n = -1, s = null, acc = 0, t = 0, trail = [], finger = null, shake = 0, squash = 0, ending = false;
+let done = [], n = -1, s = null, acc = 0, t = 0, trail = [], finger = null, tap = null, shake = 0, squash = 0, ending = false;
 sound.preload(['select', 'drop', 'hit', 'rotate', 'splash']);
 
 function menu() {
@@ -116,13 +116,17 @@ function bubble(c, x, y, r) {
 function peg(c, x, y, col) { c.fillStyle = '#1d1013'; c.beginPath(); c.arc(x, y + 1.5, 9, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.arc(x - 2.5, y - 2.5, 2.5, 0, 7); c.fill(); }
 
 const cv = $('#game');
-cv.addEventListener('pointerdown', e => { const p = S.pos(e); if (s?.state === 'play' && s.bubble && Math.hypot(p.x - s.gift.x, p.y - s.gift.y) < 48) { pop(s); sound.play('click', { vol: 0.7, rate: 1.9 }); haptic.impact('light'); fx.burst(s.gift.x, s.gift.y, ['#dff1ff', '#9ed3f5', '#fff'], 14, 190, 3, 0.4); return; } finger = p; trail.push({ ...p, l: 0.25, first: true }); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* палец уже убран */ } });
+function burst() { if (s?.state !== 'play' || !pop(s)) return; sound.play('click', { vol: 0.7, rate: 1.9 }); haptic.impact('light'); fx.burst(s.gift.x, s.gift.y, ['#dff1ff', '#9ed3f5', '#fff'], 14, 190, 3, 0.4); }
+cv.addEventListener('pointerdown', e => { const p = S.pos(e); finger = p; tap = null;
+  // пузырь лопается от нажатия; если подарок ещё на нитке, ждём, не поведут ли палец, чтобы её разрезать
+  if (s?.state === 'play' && s.bubble && Math.hypot(p.x - s.gift.x, p.y - s.gift.y) < 48) s.ropes.some(r => !r.cut) ? tap = p : burst(); trail.push({ ...p, l: 0.25, first: true }); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* палец уже убран */ } });
 cv.addEventListener('pointermove', e => {
   if (!finger || !s) return;
   const list = e.getCoalescedEvents?.() || [];
-  for (const ev of list.length ? list : [e]) { const p = S.pos(ev); const k = s.state === 'play' ? swipe(s, finger.x, finger.y, p.x, p.y) : 0; if (k) { sound.play('click', { vol: 0.6, rate: 1.6 }); haptic.impact('light'); fx.burst(p.x, p.y, ['#e0584a', '#ffb8ae'], 6, 90, 2.5, 0.4); } trail.push({ ...p, l: 0.25 }); finger = p; }
+  for (const ev of list.length ? list : [e]) { const p = S.pos(ev); const k = s.state === 'play' ? swipe(s, finger.x, finger.y, p.x, p.y) : 0; if (tap && (k || Math.hypot(p.x - tap.x, p.y - tap.y) > 16)) tap = null; if (k) { sound.play('click', { vol: 0.6, rate: 1.6 }); haptic.impact('light'); fx.burst(p.x, p.y, ['#e0584a', '#ffb8ae'], 6, 90, 2.5, 0.4); } trail.push({ ...p, l: 0.25 }); finger = p; }
 });
-for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { finger = null; });
+cv.addEventListener('pointerup', () => { if (tap) burst(); finger = tap = null; });
+cv.addEventListener('pointercancel', () => { finger = tap = null; });
 $('#levels').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { sound.play('confirm'); play(+b.dataset.i); } });
 const back = () => (n >= 0 ? (sound.play('back'), menu()) : toHub());
 $('#btnBack').addEventListener('click', back);
