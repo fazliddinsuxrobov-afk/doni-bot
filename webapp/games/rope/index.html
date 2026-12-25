@@ -12,8 +12,14 @@
 <link rel="modulepreload" href="../../core/audio.js">
 <link rel="modulepreload" href="../../core/art.js">
 <link rel="modulepreload" href="game.js">
+<link rel="modulepreload" href="sim.js">
+<link rel="modulepreload" href="levels.js">
 <style>
 .page { padding-bottom: calc(var(--bottom) + 8px); }
+#levels h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 2px 4px; font: 400 16px/1.2 var(--display); }
+#levels h2:first-child { margin-top: 2px; }
+#levels h2 small { font: 400 15px/1 'Golos Text', system-ui, sans-serif; color: var(--muted); }
+#levels p { margin: 0 2px 11px; font-size: 15px; line-height: 1.35; color: var(--muted); }
 .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .levels button { aspect-ratio: 1; border-radius: 14px; background: var(--wood2); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .levels button:active { transform: translateY(2px); }
@@ -29,7 +35,7 @@
 <body>
 <div class="page play">
   <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Подарок на нитке</h1><button class="round" id="btnAgain" aria-label="Заново" hidden><i data-icon="undo"></i></button></div>
-  <div class="scroll" id="menu"><div class="levels" id="levels"></div><p class="hint">Проведи пальцем по нитке, чтобы разрезать её. Подарок должен упасть в мешок, а по пути пусть соберёт звёзды.</p></div>
+  <div class="scroll" id="menu"><div id="levels"></div></div>
   <canvas class="field" id="game" hidden></canvas>
 </div>
 <script type="module" src="game.js"></script>

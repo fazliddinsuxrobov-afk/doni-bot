@@ -1,78 +1,155 @@
-// Подбирает звёзды для уровней «Подарка на нитке»: ищет прохождение, проверяет запас по времени и ставит звёзды на пути подарка.
-// node tools/rope-levels.mjs > webapp/games/rope/levels.js
-import os from 'node:os'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { create, step, snip, DT } from '../webapp/games/rope/sim.js';
-// auto: мешок ставится туда, куда подарок прилетает надёжнее всего
-// pegs: [x, y, длина нитки]; fans: [x, y, dx, dy, дальность, сила]; ice: [x, y, ширина]; hooks: [x, y, радиус]
-const DRAFT = [
-  { gift: [180, 210], pegs: [[180, 90, 120]], sack: [180, 590] },
-  { gift: [180, 200], pegs: [[80, 100, 141], [280, 100, 141]], sack: [180, 590] },
-  { gift: [90, 200], pegs: [[180, 90, 142]], sack: [270, 590] },
-  { gift: [180, 180], pegs: [[70, 90, 150], [290, 90, 142]], sack: [80, 590] },
-  { gift: [90, 190], pegs: [[90, 80, 110]], sack: [260, 590], auto: 1, fans: [[20, 300, 1, 0, 260, 2600], [20, 420, 1, 0, 280, 2600]] },
-  { gift: [180, 190], pegs: [[60, 80, 163], [300, 80, 163], [180, 60, 130]], sack: [290, 590], ice: [[150, 430, 110]] },
-  { gift: [70, 180], pegs: [[150, 90, 120]], sack: [100, 590], hooks: [[270, 290, 95]], ice: [[210, 520, 90]] },
-  { gift: [180, 170], pegs: [[180, 70, 100]], sack: [60, 590], auto: 1, fans: [[340, 290, -1, 0, 280, 2300]], ice: [[215, 480, 80]] },
-  { gift: [60, 210], pegs: [[180, 80, 177]], sack: [180, 590], ice: [[80, 420, 90], [290, 420, 90]] },
-  { gift: [180, 200], pegs: [[60, 110, 150], [300, 110, 150]], sack: [80, 590], auto: 1, hooks: [[180, 330, 90]], ice: [[180, 500, 60]] },
-  { gift: [290, 180], pegs: [[290, 70, 110]], sack: [70, 590], auto: 1, fans: [[345, 270, -1, 0, 260, 3400]], hooks: [[170, 330, 90]] },
-  { gift: [80, 170], pegs: [[80, 60, 110], [220, 80, 170]], sack: [300, 590], ice: [[200, 400, 120]] },
-  { gift: [180, 300], pegs: [[60, 200, 158], [300, 200, 158]], sack: [180, 590], fans: [[180, 440, 0, -1, 200, 1300]], ice: [[90, 440, 60], [270, 440, 60]], hooks: [[60, 60, 0]] },
-  { gift: [60, 150], pegs: [[140, 60, 121]], sack: [60, 590], hooks: [[260, 200, 85], [110, 380, 85]], ice: [[260, 420, 110]] },
-  { gift: [180, 160], pegs: [[70, 70, 143], [290, 70, 143]], sack: [180, 590], ice: [[180, 330, 130], [60, 500, 80], [300, 500, 80]], fans: [[20, 420, 1, 0, 150, 900], [340, 420, -1, 0, 150, 900]] },
-  { gift: [300, 160], pegs: [[220, 70, 121]], sack: [310, 590], hooks: [[80, 230, 95], [220, 400, 85]], ice: [[90, 470, 110], [310, 330, 60]] },
+// Собирает уровни «Подарка на нитке»: первые 16 придуманы вручную и не меняются, остальные ищет сам.
+// Предметы ставит прямо на путь подарка, мешок — туда, куда он прилетает, сосульки — рядом с путём. Уровень годится,
+// только если проходится на три звезды с запасом по времени и каждый предмет в нём нужен.
+// node tools/rope-levels.mjs > levels.new && mv levels.new webapp/games/rope/levels.js   (около минуты)
+// node tools/rope-levels.mjs check — проверить готовые уровни; PLANS=файл — записать прохождения
+import os from 'node:os'; import fs from 'node:fs'; import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { create, step, pop, iceAt, sackAt, DT } from '../webapp/games/rope/sim.js';
+import { LEVELS } from '../webapp/games/rope/levels.js';
+const HAND = 16, REACT = 0.3; // REACT — раньше человек не успеет среагировать на крючок или пузырь
+
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, start = n => { seed = (n * 7919 + 13) % 2147483646 + 1; for (let i = 0; i < 6; i++) rnd(); };
+const R = (a, b, q = 10) => a + Math.floor(rnd() * ((b - a) / q + 1)) * q, side = () => (rnd() < 0.5 ? -1 : 1), one = a => a[Math.floor(rnd() * a.length)];
+
+// ---------- прохождение ----------
+// план: пауза и что сделать — разрезать одну из ниток или лопнуть пузырь. Пауза идёт, только пока есть что делать
+function run(L, plan, log) {
+  const s = create(L), ev = { hook: h => { used.add(h); wait = Math.max(wait, REACT); }, bubble: b => { used.add(b); wait = Math.max(wait, REACT); }, pad: p => used.add(p) }, used = new Set(); let k = 0, wait = plan[0]?.[0] ?? 99, rest = 0;
+  while (s.state === 'play' && s.t < 16) {
+    step(s, ev); if (log) { log.path.push([s.gift.x, s.gift.y]); if (k) log.from ??= log.path.length; }
+    const acts = s.bubble ? [...s.ropes, null] : s.ropes;
+    if (k >= plan.length) { if ((rest += DT) > 4) break; continue; }
+    if (!acts.length) continue;
+    wait -= DT; if (wait > 0) continue;
+    // разрезанная нитка на подарок не влияет, поэтому здесь её просто убираем
+    const a = acts[Math.floor(plan[k][1] * acts.length)]; if (log) log.acts.push([+s.t.toFixed(3), ...(a ? [a.x, a.y] : [])]); if (a) s.ropes = s.ropes.filter(r => r !== a); else pop(s); k++; wait = plan[k]?.[0] ?? 99;
+  }
+  s.used = used.size; return s;
+}
+const jitter = (plan, w) => plan.map(([a, b]) => [Math.max(0.05, a + (rnd() - 0.5) * 2 * w), b]);
+const steps = L => L.pegs.length + (L.hooks?.length || 0) + (L.bubs?.length || 0);
+const guess = n => Array.from({ length: n }, () => [REACT + rnd() * 2.2, rnd()]);
+
+// звёзды на пути подарка: не вплотную друг к другу и не поверх предметов
+function starsOn(L, path) {
+  const things = [...(L.pegs || []), ...(L.hooks || []), ...(L.fans || []), ...(L.bubs || [])].map(p => [p[0], p[1], 34]);
+  for (const p of L.pads || []) things.push([p[0], p[1], p[2] / 2 + 8]);
+  for (const i of L.ice || []) for (const t of [0, 0.25, 0.75]) { const [x, y, w] = iceAt(i, (i[5] || 0) * t); for (const o of [-0.5, 0, 0.5]) things.push([x + o * w, y, 34]); }
+  const ok = path.filter(p => p[1] > 40 && p[1] < L.sack[1] - 85 && p[0] > 24 && p[0] < 336 && Math.hypot(L.gift[0] - p[0], L.gift[1] - p[1]) > 44 && things.every(t => Math.hypot(t[0] - p[0], t[1] - p[1]) > t[2]));
+  if (ok.length < 3) return [];
+  let len = 0; const acc = ok.map((p, i) => (len += i ? Math.min(12, Math.hypot(p[0] - ok[i - 1][0], p[1] - ok[i - 1][1])) : 0)), out = [];
+  for (const q of [0.25, 0.55, 0.85, 0.4, 0.7, 0.12, 0.97, 0.05, 0.62, 0.33]) { if (out.length === 3) break; const p = ok[acc.findIndex(a => a >= len * q)]; if (p && out.every(o => Math.hypot(o[0] - p[0], o[1] - p[1]) > 52)) out.push(p.map(Math.round)); }
+  return out;
+}
+const useful = L => (L.hooks?.length || 0) + (L.bubs?.length || 0) + (L.pads?.length || 0);
+const sturdy = (L, plan, tol, n = 14) => { let ok = 0; for (let j = 0; j < n; j++) if (run(L, jitter(plan, tol)).state === 'win') ok++; return ok; };
+// готовый уровень: ищем прохождение, которое собирает все звёзды
+function prove(L) {
+  let best = null;
+  for (let i = 0; i < 2500 && !(best?.ok >= 10); i++) { const plan = guess(steps(L)), s = run(L, plan); if (s.state !== 'win' || s.got < 3) continue; const ok = sturdy(L, plan, 0.06); if (!best || ok > best.ok) { const log = { path: [], acts: [] }; run(L, plan, log); best = { plan, ok, acts: log.acts, t: s.t }; } }
+  return best;
+}
+
+// ---------- случайные расстановки ----------
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), rope = (g, x, y, more = 0) => [x, y, Math.round(dist(g, [x, y])) + more];
+const HANG = {
+  one: () => { const g = [R(60, 300), R(150, 200)]; return { gift: g, pegs: [rope(g, g[0], g[1] - R(80, 120))] }; },
+  swing: () => { const k = side(), g = [k > 0 ? R(50, 110) : R(250, 310), R(140, 210)]; return { gift: g, pegs: [rope(g, g[0] + k * R(70, 120), g[1] - R(70, 120))] }; },
+  two: () => { const g = [R(130, 230), R(170, 220)], a = R(80, 120), h = R(80, 110); return { gift: g, pegs: [rope(g, g[0] - a, g[1] - h), rope(g, g[0] + a, g[1] - h)] }; },
+  skew: () => { const g = [R(110, 250), R(180, 230)], k = side(); return { gift: g, pegs: [rope(g, g[0] - k * R(60, 80), g[1] - R(100, 150)), rope(g, g[0] + k * R(80, 100), g[1] - R(50, 80))] }; },
+  three: () => { const g = [R(150, 210), R(180, 220)], a = R(100, 120); return { gift: g, pegs: [rope(g, g[0] - a, g[1] - 100), rope(g, g[0] + a, g[1] - 100), rope(g, g[0], g[1] - R(100, 130))] }; },
+};
+const FARS = [-999, 590];
+// путь подарка по случайному плану без мешка; p — точка, где подарок летит вниз
+const fly = (L, plan) => { const log = { path: [], acts: [] }, s = run({ ...L, sack: FARS }, plan, log); return { ...log, s, from: log.from ?? log.path.length }; };
+const PART = {
+  hook: (L, at) => { const a = rnd() * 7, d = R(30, 70); (L.hooks ||= []).push([Math.round(at[0] + Math.cos(a) * d), Math.round(at[1] + Math.abs(Math.sin(a)) * d * 0.6), R(75, 100, 5)]); },
+  bub: (L, at) => (L.bubs ||= []).push([Math.round(at[0]), Math.round(at[1])]),
+  pad: (L, at) => { const d = (at[0] > 180 ? -1 : 1) * (rnd() < 0.8 ? 1 : -1) * R(12, 34, 2); (L.pads ||= []).push([Math.round(at[0]), Math.round(at[1] + 20), R(70, 90), d, R(480, 700, 20)]); },
+  fan: L => { const k = side(); (L.fans ||= []).push([k > 0 ? 22 : 338, R(240, 440), k, 0, R(200, 290), R(1500, 3200, 100)]); },
+  ice: L => (L.ice ||= []).push([R(60, 300), R(300, 510), R(60, 120)]),
+  slide: L => (L.ice ||= []).push([R(100, 260), R(300, 510), R(50, 90), R(40, 90), 0, R(24, 44, 2) / 10]),
+  lift: L => (L.ice ||= []).push([R(70, 290), R(330, 440), R(50, 80), 0, R(40, 80), R(24, 44, 2) / 10]),
+};
+const ZONE = { hook: [230, 430], bub: [270, 480], pad: [390, 500] };
+function clash(L) {
+  const c = [[...L.gift, 34]]; for (const p of L.pegs) c.push([p[0], p[1], 14]); for (const h of L.hooks || []) c.push([h[0], h[1], 22]); for (const f of L.fans || []) c.push([f[0], f[1], 32]); for (const b of L.bubs || []) c.push([b[0], b[1], 34]);
+  for (const p of L.pads || []) c.push([p[0], p[1], p[2] / 2 + 6]); for (const i of L.ice || []) c.push([i[0], i[1], i[2] / 2 + (i[3] || 0) * 0.7 + (i[4] || 0) * 0.6 + 8]); c.push([L.sack[0], 556, 48 + (L.sack[2] || 0) * 0.6]);
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) if (dist(c[i], c[j]) < c[i][2] + c[j][2]) return true;
+  if ((L.hooks || []).some(h => dist(h, L.gift) < h[2] + 24) || (L.hooks?.length > 1 && dist(L.hooks[0], L.hooks[1]) < 90)) return true;
+  return (L.ice || []).some(i => i[0] - i[2] / 2 - (i[3] || 0) < 14 || i[0] + i[2] / 2 + (i[3] || 0) > 346) || L.pegs.some(p => p[0] < 24 || p[0] > 336 || p[1] < 46);
+}
+// расстановка вместе с прохождением; null — не сложилось
+function make([hang, ...parts]) {
+  const L = HANG[hang](); L.sack = FARS; const solid = parts.filter(p => ZONE[p] || p === 'fan'), sharp = parts.filter(p => /ice|slide|lift/.test(p)), order = solid.filter(p => p === 'fan').concat(shuffled(solid.filter(p => p !== 'fan')));
+  if (clash(L)) return null; let plan = guess(8), n = L.pegs.length;
+  for (const p of order) {
+    const f = fly(L, plan), [y0, y1] = ZONE[p] || [], pts = y0 ? f.path.filter((q, i) => i > f.from + 12 && q[1] > y0 && q[1] < y1 && q[0] > 44 && q[0] < 316 && (p !== 'pad' || q[1] > f.path[i - 1][1] + 1.2)) : [[0, 0]];
+    if (!pts.length) return null; const was = useful(L); PART[p](L, one(pts)); if (clash(L)) return null;
+    n += p === 'hook' || p === 'bub' ? 1 : 0; if (y0 && fly(L, plan).s.used < was + 1) return null;
+  }
+  plan = plan.slice(0, n);
+  const f = fly(L, plan), land = f.path.findIndex((q, i) => i > f.from && q[1] > 556 && q[1] > f.path[i - 1][1]); if (land < 0 || f.s.used < useful(L) || f.path.slice(0, land).some(q => q[0] < 16 || q[0] > 344 || q[1] < 18)) return null;
+  const x = f.path[land][0]; L.sack = [Math.round(x), 590];
+  if (parts.includes('sled')) { const A = R(50, 90), T = R(40, 64, 2) / 10; L.sack = [Math.round(x - A * Math.sin((land * DT * 2 * Math.PI) / T)), 590, A, T]; if (L.sack[0] - A < 52 || L.sack[0] + A > 308) return null; }
+  if (L.sack[0] < 52 || L.sack[0] > 308 || clash(L) || run(L, plan).state !== 'win') return null;
+  // сосульки — близко к пути, но не на нём
+  const path = f.path.slice(f.from, land);
+  for (const p of sharp) {
+    let done = false;
+    for (let i = 0; i < 60 && !done; i++) { PART[p](L); const it = L.ice.at(-1); if (path.some(q => Math.hypot(q[0] - it[0], q[1] - it[1]) < it[2] / 2 + 60) && !clash(L) && run(L, plan).state === 'win') done = true; else L.ice.pop(); }
+    if (!done) return null;
+  }
+  return { L, plan };
+}
+const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- что в какой главе: подвес и предметы ----------
+const E = [0.05, 1], N = [0.02, 0.4], X = [0, 0.18]; // доля удачных среди случайных попыток: лёгкий, обычный, трудный
+const CHAPTERS = [
+  [['swing hook ice', N], ['two hook hook', N], ['one fan hook ice', N], ['three hook ice', N]],
+  [['one pad', E], ['swing pad', E], ['two pad', E], ['skew pad', N], ['swing pad ice', N], ['skew pad ice', N], ['two pad fan', N], ['swing pad hook', N], ['two pad ice', N], ['swing pad pad', N], ['swing pad fan', N], ['two pad fan ice', N], ['skew pad ice ice', X], ['three pad fan', X], ['swing pad fan ice', X], ['two pad hook', X], ['swing pad hook ice', X], ['two pad ice ice', X], ['one pad hook ice', X], ['two pad hook ice', X]],
+  [['one bub fan', E], ['swing bub', E], ['two bub fan', E], ['one bub hook', N], ['swing bub ice', N], ['skew bub', N], ['swing bub pad', N], ['two bub fan ice', N], ['swing bub hook', N], ['two bub ice', N], ['three bub fan', N], ['one bub bub fan', N], ['swing bub fan ice', X], ['swing bub pad ice', X], ['two bub hook', X], ['swing bub bub', X], ['skew bub fan', X], ['swing bub fan pad', X], ['two bub ice ice', X], ['swing bub hook ice', X]],
+  [['one slide', E], ['one sled', E], ['swing slide', N], ['swing sled', N], ['two slide', N], ['skew sled', N], ['one slide fan', N], ['swing lift', N], ['swing slide hook', N], ['two sled ice', N], ['one bub fan slide', N], ['swing pad sled', N], ['two lift slide', X], ['swing hook sled', X], ['three slide pad', X], ['swing bub sled', X], ['one pad slide', X], ['two hook lift', X], ['two bub fan lift', X], ['skew slide sled', X]],
+  [['swing hook pad slide', X], ['two bub fan sled', X], ['one fan hook slide', X], ['swing pad bub ice', X], ['skew hook hook ice', X], ['one pad pad slide', X], ['swing pad bub lift', X], ['swing bub hook ice', X], ['swing pad ice sled', X], ['one bub bub fan ice', X], ['two slide hook ice', X], ['swing fan pad lift', X], ['swing bub pad slide', X], ['skew bub hook', X], ['two bub fan hook', X], ['swing hook ice sled', X], ['three bub fan slide', X], ['swing bub hook sled', X], ['two pad hook slide', X], ['skew hook lift sled', X]],
 ];
-DRAFT.forEach(L => { if (L.hooks) L.hooks = L.hooks.filter(h => h[2] > 0); });
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-// политика: паузы между разрезами и какую из висящих ниток резать
-function run(L, plan, track) {
-  const s = create(L); let k = 0, wait = plan[0]?.[0] ?? 99;
-  while (s.state === 'play' && s.t < 14) {
-    step(s); wait -= DT; if (track) track.push([s.gift.x, s.gift.y]);
-    const live = s.ropes.filter(r => !r.cut);
-    if (wait <= 0 && live.length && k < plan.length) { snip(s, live[Math.floor(plan[k][1] * live.length)]); k++; wait = plan[k]?.[0] ?? 99; }
-    if (!live.length && k >= plan.length && s.gift.y > 700) break;
+const SLOTS = CHAPTERS.flatMap((c, ch) => c.map(([r, band], i) => ({ ch, i, parts: r.split(' '), band })));
+function search(n, ms, again = 0) {
+  start(n + 1 + again * 300); const { parts, band, ch, i } = SLOTS[n], out = [], end = Date.now() + ms, easy = ch === 0 || i < 4, tol = easy ? 0.11 : 0.085; let seen = 0;
+  while (Date.now() < end && out.length < 6) {
+    const m = make(parts); if (!m) continue; const { L, plan } = m; seen++;
+    // «сразу разрезать всё подряд» не должно быть решением, кроме первых уровней главы
+    if (!easy && [0.01, 0.99].some(q => run(L, Array.from({ length: steps(L) }, () => [REACT, q])).state === 'win')) continue;
+    const ok = sturdy(L, plan, tol); if (ok < (easy ? 12 : 11)) continue;
+    const log = { path: [], acts: [] }, s = run(L, plan, log); if (s.t < 1.5 || s.t > 11) continue;
+    const stars = starsOn(L, log.path.slice(log.from)); if (stars.length < 3) continue;
+    L.stars = stars; if (run(L, plan).got < 3) continue;
+    let wins = 0; for (let j = 0; j < 100; j++) if (run(L, guess(steps(L))).state === 'win') wins++;
+    const rate = wins / 100; if (rate < band[0] || rate > band[1]) continue;
+    out.push({ L, rate, ok, plan, acts: log.acts, t: s.t });
   }
-  return s;
+  return { out, seen };
 }
-const shake = plan => plan.map(([a, b]) => [a + (rnd() - 0.5) * 0.12, b]);
-function solve(L, n) {
-  seed = 1000 + n * 77; for (let i = 0; i < 5; i++) rnd();
-  const T = 900, cuts = L.pegs.length + (L.hooks?.length || 0), plans = () => Array.from({ length: cuts }, () => [0.25 + rnd() * 2.4, rnd()]);
-  if (L.auto) {
-    const far = { ...L, sack: [-999, 590] }, bins = {};
-    for (let i = 0; i < 300; i++) { const tr = [], plan = plans(); run(far, plan, tr); const k = tr.findIndex(p => p[1] > 560); if (k < 0) continue; const x = tr[k][0]; if (x > 45 && x < 315 && Math.abs(x - L.gift[0]) > 45) { const b = Math.round(x / 15) * 15; bins[b] = (bins[b] || 0) + 1; } }
-    const b = Object.entries(bins).sort((p, q) => q[1] - p[1])[0]; if (!b) return { log: `уровень ${n + 1}: мешок ставить некуда`, bad: 1 };
-    L.sack = [+b[0], 590]; delete L.auto;
-  }
-  let best = null, wins = 0;
-  for (let i = 0; i < T; i++) {
-    const plan = plans();
-    if (run(L, plan).state !== 'win') continue;
-    wins++; if (wins > 40) continue;
-    let ok = 0; for (let j = 0; j < 14; j++) if (run(L, shake(plan)).state === 'win') ok++;
-    if (!best || ok > best.ok) best = { plan, ok };
-  }
-  if (!best) return { log: `уровень ${n + 1}: НЕ ПРОХОДИТСЯ`, bad: 1 };
-  const track = []; run(L, best.plan, track);
-  // путь после первого разреза, звёзды на равных отрезках и не вплотную друг к другу
-  const from = Math.round(best.plan[0][0] / DT), path = track.slice(from).filter(p => p[1] > 40 && p[1] < L.sack[1] - 80 && p[0] > 22 && p[0] < 338), stars = []; let len = 0; const acc = path.map((p, i) => (len += i ? Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0));
-  for (const q of [0.22, 0.4, 0.55, 0.7, 0.85, 0.97, 0.1]) { if (stars.length === 3) break; const p = path[acc.findIndex(a => a >= len * q)]; if (p && stars.every(s => Math.hypot(s[0] - p[0], s[1] - p[1]) > 48) && Math.hypot(L.gift[0] - p[0], L.gift[1] - p[1]) > 40) stars.push(p.map(Math.round)); }
-  L.stars = stars; const chk = run(L, best.plan), rate = wins / T;
-  return { L, rate, plan: best.plan, bad: chk.got < 3 || best.ok < 9 ? 1 : 0, log: `уровень ${n + 1}: побед ${(rate * 100).toFixed(1)}%, запас ${best.ok}/14, звёзд ${chk.got}/${stars.length}, мешок ${L.sack[0]}, план ${best.plan.map(p => p[0].toFixed(2)).join(' ')}` };
-}
-if (!isMainThread) parentPort.on('message', n => parentPort.postMessage([n, solve(DRAFT[n], n)]));
+
+if (!isMainThread) parentPort.on('message', ({ n, ms, L, again }) => { if (L) { start(n + 500); return parentPort.postMessage([n, prove(L)]); } parentPort.postMessage([n, search(n, ms, again)]); });
 else {
-  const res = [], queue = DRAFT.map((_, i) => i), size = Math.max(1, Math.min(6, os.availableParallelism() - 2));
-  await Promise.all(Array.from({ length: size }, () => new Promise((done, fail) => {
-    const w = new Worker(new URL(import.meta.url)), next = () => { if (queue.length) w.postMessage(queue.shift()); else { w.terminate(); done(); } };
-    w.on('message', ([n, r]) => { res[n] = r; next(); }); w.on('error', fail); next();
-  })));
-  res.forEach(r => console.error(r.log));
-  // сначала три учебных, дальше от простых к сложным
-  const ok = res.filter(r => r.L), list = [...ok.slice(0, 3), ...ok.slice(3).sort((a, b) => b.rate - a.rate)];
-  console.log('// Собрано tools/rope-levels.mjs: каждый уровень проходится на три звезды.\nexport const LEVELS = [\n' + list.map(({ L }) => '  ' + JSON.stringify(L).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\S)/g, ', ') + ',').join('\n') + '\n];');
-  // планы прохождения — для проверки самой игры в браузере
-  if (process.env.PLANS) (await import('node:fs')).writeFileSync(process.env.PLANS, JSON.stringify(list.map(r => r.plan)));
-  process.exitCode = res.some(r => r.bad) ? 1 : 0;
+  const pool = async jobs => { const res = [], q = [...jobs]; await Promise.all(Array.from({ length: Math.max(1, Math.min(8, os.availableParallelism() - 2)) }, () => new Promise((done, fail) => { const w = new Worker(new URL(import.meta.url)), next = () => { if (q.length) w.postMessage(q.shift()); else { w.terminate(); done(); } }; w.on('message', ([n, r]) => { res[n] = r; next(); }); w.on('error', fail); next(); }))); return res; };
+  const check = process.argv[2] === 'check', savePlans = list => process.env.PLANS && fs.writeFileSync(process.env.PLANS, JSON.stringify(list));
+  if (check) {
+    const res = await pool(LEVELS.map((L, n) => ({ n, L }))), bad = res.map((r, i) => (r ? null : i + 1)).filter(Boolean);
+    console.log(`уровней ${LEVELS.length}, проходятся на три звезды ${res.filter(Boolean).length}${bad.length ? `, НЕ проходятся: ${bad.join(', ')}` : ''}`); savePlans(res.map(r => r?.acts)); process.exitCode = bad.length ? 1 : 0;
+  } else {
+    const hand = LEVELS.slice(0, HAND).map(L => ({ L })), res = await pool(SLOTS.map((_, n) => ({ n, ms: +(process.env.MS || 5000) }))), list = [...hand]; let miss = 0;
+    // кому не повезло — ищем ещё раз, подольше
+    const poor = res.map((r, n) => (r.out.length ? -1 : n)).filter(n => n >= 0); (await pool(poor.map(n => ({ n, ms: 15000, again: 1 })))).forEach((r, n) => { if (r) res[n] = r; });
+    // из найденных берём непохожий на соседей: другой мешок и другое место подарка
+    const far = (a, b) => Math.abs(a.L.sack[0] - b.L.sack[0]) + Math.abs(a.L.gift[0] - b.L.gift[0]) + Math.abs(a.L.gift[1] - b.L.gift[1]);
+    for (const c of CHAPTERS.keys()) {
+      const slots = SLOTS.map((s, n) => ({ ...s, n })).filter(s => s.ch === c), got = [];
+      for (const s of slots) { const r = res[s.n]; if (!r.out.length) { miss++; console.error(`глава ${c + 1}, «${s.parts.join(' ')}»: не нашлось (${r.seen} расстановок)`); continue; } const near = got.slice(-3); got.push({ ...r.out.sort((a, b) => Math.min(...near.map(x => far(b, x)), 400) + b.ok * 6 - Math.min(...near.map(x => far(a, x)), 400) - a.ok * 6)[0], s, n: r.seen }); }
+      got.forEach(g => console.error(`${String(list.push(g)).padStart(3)}. ${g.s.parts.join(' ').padEnd(24)} удачных ${(g.rate * 100).toFixed(1).padStart(5)}%, запас ${g.ok}/14, ${g.t.toFixed(1)} с, расстановок ${g.n}`));
+    }
+    console.log('// Собрано tools/rope-levels.mjs: каждый уровень проходится на три звезды.\nexport const LEVELS = [\n' + list.map(({ L }) => '  ' + JSON.stringify(L).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\S)/g, ', ') + ',').join('\n') + '\n];');
+    console.error(`всего ${list.length}, пустых мест ${miss}`); process.exitCode = miss ? 1 : 0;
+  }
 }

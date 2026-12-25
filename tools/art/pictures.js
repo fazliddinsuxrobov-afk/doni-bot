@@ -4,26 +4,26 @@ import { ITEMS, M, std, glossy, glow, tex, add, put, rbox, sph, cyl, bumpy, swee
 import { renderer, ENV, shoot, key } from './studio.js';
 import { createShip } from '../../webapp/games/battleship/js/models.js';
 const { PI, sin, cos } = Math;
-const rnd = i => { const v = sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+export const rnd = i => { const v = sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
 
-function picture(build, { sky = ['#0a1030', '#2b3f78', '#7d6f9c'], cam = [0, 3.4, 13], look = [0, 1.9, 0], warm = 2.2, cool = 1.6, stars = true } = {}) {
-  const s = new THREE.Scene(); s.environment = ENV.lit; s.environmentIntensity = .55; renderer.toneMappingExposure = 1.1;
+export function picture(build, { paint = null, fov = 30, exposure = 1.1, sky = ['#0a1030', '#2b3f78', '#7d6f9c'], cam = [0, 3.4, 13], look = [0, 1.9, 0], warm = 2.2, cool = 1.6, stars = true } = {}) {
+  const s = new THREE.Scene(); s.environment = ENV.lit; s.environmentIntensity = .55; renderer.toneMappingExposure = exposure;
   s.background = tex(900, 900, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h * .8); sky.forEach((k, i) => g.addColorStop(i / (sky.length - 1), k)); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    if (stars) { c.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { c.globalAlpha = .35 + .6 * Math.abs(sin(i * 5)); c.beginPath(); c.arc(rnd(i) * w, rnd(i + 200) * h * .55, 1 + (i % 3) * .9, 0, 7); c.fill(); } }
+    if (stars) { c.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { c.globalAlpha = .35 + .6 * Math.abs(sin(i * 5)); c.beginPath(); c.arc(rnd(i) * w, rnd(i + 200) * h * .55, 1 + (i % 3) * .9, 0, 7); c.fill(); } } c.globalAlpha = 1; paint?.(c, w, h);
   });
   build(s); key(s, 0xffdcae, warm, [-5, 8, 7], 9); const r = new THREE.DirectionalLight(0x86aef0, cool); r.position.set(6, 4, -5); s.add(r);
-  const c = new THREE.PerspectiveCamera(30, 1, .1, 100); c.position.set(...cam); c.lookAt(...look); return shoot(s, c, 900, 900, 2).toDataURL('image/webp', .84);
+  const c = new THREE.PerspectiveCamera(fov, 1, .1, 100); c.position.set(...cam); c.lookAt(...look); return shoot(s, c, 900, 900, 2).toDataURL('image/webp', .84);
 }
-const moon = (s, p, r = .9) => add(s, sph(r, 40), new THREE.MeshBasicMaterial({ color: 0xfbe9c6 }), p).castShadow = false;
-function ground(s, amp = .25) {
+export const moon = (s, p, r = .9) => add(s, sph(r, 40), new THREE.MeshBasicMaterial({ color: 0xfbe9c6 }), p).castShadow = false;
+export function ground(s, amp = .25) {
   const g = new THREE.PlaneGeometry(50, 40, 160, 120), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, amp * (sin(x * .7 + y * .4) + .6 * sin(y * .9 - x * .3)) - .1); }
   g.computeVertexNormals(); add(s, g, M.snow, [0, -.12, -6], [-PI / 2, 0, 0]);
 }
-const flakes = (s, n = 60) => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff }); for (let i = 0; i < n; i++) add(s, sph(.03 + (i % 3) * .015, 8), m, [rnd(i) * 11 - 5.5, rnd(i + 70) * 7, 2 - rnd(i + 140) * 6]).castShadow = false; };
-const hedge = (s, list) => list.forEach(([x, z, k, r = 0]) => s.add(put(ITEMS.tree({ lights: k > 1.4 }), [x, 0, z], [0, r, 0], k)));
-const lamp = (s, p, k = 14, c = 0xffb866) => { const l = new THREE.PointLight(c, k, 9, 1.8); l.position.set(...p); s.add(l); };
+export const flakes = (s, n = 60) => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff }); for (let i = 0; i < n; i++) add(s, sph(.03 + (i % 3) * .015, 8), m, [rnd(i) * 11 - 5.5, rnd(i + 70) * 7, 2 - rnd(i + 140) * 6]).castShadow = false; };
+export const hedge = (s, list) => list.forEach(([x, z, k, r = 0]) => s.add(put(ITEMS.tree({ lights: k > 1.4 }), [x, 0, z], [0, r, 0], k)));
+export const lamp = (s, p, k = 14, c = 0xffb866) => { const l = new THREE.PointLight(c, k, 9, 1.8); l.position.set(...p); s.add(l); };
 
 export const PICTURES = {
   'pz-forest': () => picture(s => {

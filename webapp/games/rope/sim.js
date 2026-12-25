@@ -1,4 +1,4 @@
-// Физика «Подарка на нитке»: нитки на верле, вентиляторы, сосульки, крючки. Без DOM, чтобы проверять уровни в node.
+// Физика «Подарка на нитке»: нитки на верле, вентиляторы, сосульки, крючки, барабаны, пузыри. Без DOM, чтобы проверять уровни в node.
 export const W = 360, H = 620, DT = 1 / 120, GR = 20;
 const GRAV = 1000, DAMP = 0.9992, ITER = 18, HEAVY = 0.07;
 
@@ -9,8 +9,14 @@ function makeRope(x, y, len, g) {
 }
 export function create(L) {
   const gift = { x: L.gift[0], y: L.gift[1], ox: L.gift[0], oy: L.gift[1], rot: 0 };
-  return { L, gift, ropes: L.pegs.map(([x, y, len]) => makeRope(x, y, len, gift)), hooks: (L.hooks || []).map(([x, y, r]) => ({ x, y, r, used: false })), stars: (L.stars || []).map(([x, y]) => ({ x, y, got: false })), got: 0, t: 0, state: 'play' };
+  return { L, gift, ropes: L.pegs.map(([x, y, len]) => makeRope(x, y, len, gift)), hooks: (L.hooks || []).map(([x, y, r]) => ({ x, y, r, used: false })), stars: (L.stars || []).map(([x, y]) => ({ x, y, got: false })), got: 0, t: 0, state: 'play',
+    pads: (L.pads || []).map(([x, y, w, deg, pow]) => ({ x, y, w, a: (deg * Math.PI) / 180, pow, hit: 0 })), bubs: (L.bubs || []).map(([x, y]) => ({ x, y, used: false })), bubble: false, idle: 0 };
 }
+// сосульки и мешок могут ездить: [x, y, ширина, размах по x, размах по y, период], [x, y, размах, период]
+const wave = (t, T) => (T ? Math.sin((t * 2 * Math.PI) / T) : 0);
+export const iceAt = (i, t) => { const k = wave(t, i[5]); return [i[0] + (i[3] || 0) * k, i[1] + (i[4] || 0) * k, i[2]]; };
+export const sackAt = (L, t) => [L.sack[0] + (L.sack[2] || 0) * wave(t, L.sack[3]), L.sack[1]];
+export function pop(s) { if (!s.bubble) return false; s.bubble = false; return true; }
 export const inFan = (f, x, y) => { const [fx, fy, dx, dy, len] = f, a = (x - fx) * dx + (y - fy) * dy, b = Math.abs((x - fx) * -dy + (y - fy) * dx); return a > -8 && a < len && b < 38 ? 1 - (a / len) * 0.6 : 0; };
 const fanPower = f => f[5] || 1500;
 
@@ -20,15 +26,29 @@ export function step(s, ev = {}) {
   const g = s.gift; let ax = 0, ay = GRAV;
   for (const f of s.L.fans || []) { const k = inFan(f, g.x, g.y); ax += f[2] * fanPower(f) * k; ay += f[3] * fanPower(f) * k; }
   const vx = (g.x - g.ox) * DAMP, vy = (g.y - g.oy) * DAMP;
+  // в пузыре подарок лёгкий: плавно всплывает, ветер его сносит
+  if (s.bubble) { ax = (ax * 0.3) - (vx / DT) * 1.6; ay = (ay - GRAV) * 0.3 + (-105 - vy / DT) * 4; }
   g.ox = g.x; g.oy = g.y; g.x += vx + ax * DT * DT; g.y += vy + ay * DT * DT;
   ropesOnly(s);
   g.rot += (Math.max(-0.5, Math.min(0.5, (g.x - g.ox) * 0.09)) - g.rot) * 0.06;
   for (const h of s.hooks) if (!h.used && Math.hypot(h.x - g.x, h.y - g.y) < h.r) { h.used = true; s.ropes.push(makeRope(h.x, h.y, Math.max(40, Math.hypot(h.x - g.x, h.y - g.y)), g)); ev.hook?.(h); }
+  for (const b of s.bubs) if (!b.used && !s.bubble && Math.hypot(b.x - g.x, b.y - g.y) < 34) { b.used = true; s.bubble = true; ev.bubble?.(b); }
+  for (const p of s.pads) {
+    p.hit = Math.max(0, p.hit - DT * 4);
+    const nx = Math.sin(p.a), ny = -Math.cos(p.a), rx = g.x - p.x, ry = g.y - p.y, d = rx * nx + ry * ny, along = Math.abs(-rx * ny + ry * nx), wx = g.x - g.ox, wy = g.y - g.oy, vn = wx * nx + wy * ny;
+    if (vn < 0 && d < GR && d > -14 && along < p.w / 2 + 8) {
+      // скорость вдоль барабана гасится, поперёк — всегда одна и та же, чтобы прыжок был предсказуемым
+      const tx = -ny, ty = nx, vt = (wx * tx + wy * ty) * 0.6, k = p.pow * DT * (s.bubble ? 0.4 : 1);
+      g.x += nx * (GR - d); g.y += ny * (GR - d); g.ox = g.x - nx * k - tx * vt; g.oy = g.y - ny * k - ty * vt; p.hit = 1; ev.pad?.(p);
+    }
+  }
   for (const st of s.stars) if (!st.got && Math.hypot(st.x - g.x, st.y - g.y) < GR + 14) { st.got = true; s.got++; ev.star?.(st); }
-  for (const [x, y, w] of s.L.ice || []) { const nx = Math.max(x - w / 2, Math.min(g.x, x + w / 2)), ny = Math.max(y - 9, Math.min(g.y, y + 9)); if (Math.hypot(nx - g.x, ny - g.y) < GR - 5) { s.state = 'broke'; ev.broke?.(); return; } }
-  const [sx, sy] = s.L.sack;
-  if (Math.abs(g.x - sx) < 34 && g.y > sy - 44 && g.y < sy - 14 && g.y > g.oy) { s.state = 'win'; ev.win?.(); return; }
-  if (g.y > H + 50 || g.x < -60 || g.x > W + 60 || g.y < -160) { s.state = 'lost'; ev.lost?.(); }
+  for (const it of s.L.ice || []) { const [x, y, w] = iceAt(it, s.t); const nx = Math.max(x - w / 2, Math.min(g.x, x + w / 2)), ny = Math.max(y - 9, Math.min(g.y, y + 9)); if (Math.hypot(nx - g.x, ny - g.y) < GR - 5) { s.state = 'broke'; ev.broke?.(); return; } }
+  const [sx, sy] = sackAt(s.L, s.t);
+  if (!s.bubble && Math.abs(g.x - sx) < 34 && g.y > sy - 44 && g.y < sy - 14 && g.y > g.oy) { s.state = 'win'; ev.win?.(); return; }
+  // подарок свободен, но никуда не летит (завис над вентилятором): ждать нечего
+  s.idle = s.bubble || s.ropes.some(r => !r.cut) ? 0 : s.idle + DT;
+  if (g.y > H + 50 || g.x < -60 || g.x > W + 60 || g.y < -160 || s.idle > 7) { s.state = 'lost'; ev.lost?.(); }
 }
 function ropesOnly(s) {
   const g = s.gift, live = s.state === 'play';

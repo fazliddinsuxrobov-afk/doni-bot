@@ -4,6 +4,7 @@ import { ITEMS, M, std, glossy, glow, tex, add, put, G, V, rbox, extr, bow, lath
 import { renderer, ENV, shoot, key } from './studio.js';
 import { createShip } from '../../webapp/games/battleship/js/models.js';
 import { PICTURES } from './pictures.js';
+import { MORE } from './pictures-more.js';
 const { PI, sin, cos } = Math;
 
 const plank = (a, b) => tex(512, 512, (c, w, h) => {
@@ -252,4 +253,4 @@ const shipShot = sunk => () => {
   const c = new THREE.PerspectiveCamera(20, 1, .1, 60); c.position.set(0, 4.6, 12.6); c.lookAt(0, .85, 0); return shoot(s, c, 256, 256, 3).toDataURL('image/webp', .9);
 };
 Object.assign(SCENES, { ship: shipShot(false), 'ship-sunk': shipShot(true) });
-Object.assign(SCENES, PICTURES);
+Object.assign(SCENES, PICTURES, Object.fromEntries(Object.entries(MORE).map(([id, f]) => [`pz-${id}`, f])));
