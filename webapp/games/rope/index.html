@@ -14,6 +14,7 @@
 <link rel="modulepreload" href="game.js">
 <link rel="modulepreload" href="sim.js">
 <link rel="modulepreload" href="levels.js">
+<link rel="modulepreload" href="skins.js">
 <style>
 .page { padding-bottom: calc(var(--bottom) + 8px); }
 #levels section { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--wood); margin-bottom: 9px; overflow: hidden; }
@@ -34,13 +35,39 @@ section .levels { padding: 0 12px; }
 .levels span { display: flex; gap: 2px; height: 15px; }
 .levels img { width: 15px; filter: grayscale(1) brightness(.45); }
 .levels img.on { filter: none; }
+.shopbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 7px 16px 7px 10px; margin-bottom: 12px; border-radius: 16px; text-align: left; background: radial-gradient(120% 140% at 0 50%, rgba(245, 171, 69, .22), transparent 60%), var(--wood2); border: 1px solid rgba(245, 171, 69, .35); }
+.shopbtn:active, .goods button:active { transform: translateY(2px); }
+.pair { position: relative; width: 66px; height: 52px; flex: none; } .pair img { position: absolute; bottom: 0; width: 48px; } .pair img:first-child { left: 0; } .pair img:last-child { right: 0; width: 36px; bottom: 2px; }
+.shopbtn .t { flex: 1; min-width: 0; } .shopbtn b { display: block; font: 400 17px/1.2 var(--display); } .shopbtn small { font-size: 14px; line-height: 1.3; color: var(--muted); }
+.shopbtn em, .purse { display: inline-flex; align-items: center; gap: 5px; font: 400 19px/1 var(--display); font-variant-numeric: tabular-nums; } .shopbtn em img, .purse img { width: 24px; }
+.shop { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.try { position: relative; flex: none; height: clamp(176px, 30vh, 250px); margin-bottom: 12px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(var(--wood2), var(--wood2)) 0 100% / 100% 24px no-repeat, radial-gradient(90% 120% at 50% -10%, rgba(255, 214, 160, .28), transparent 70%), repeating-linear-gradient(90deg, #2c1a1a 0 22px, #311e1d 22px 44px); }
+.swing { position: absolute; left: 50%; top: -8px; width: 0; height: 60px; transform-origin: 0 0; animation: swing 2.6s ease-in-out infinite alternate; } .swing i { position: absolute; left: -1.5px; top: 0; width: 3px; height: 46px; border-radius: 2px; background: #e0584a; } .swing img { position: absolute; top: 26px; }
+.try .bag { position: absolute; left: 50%; transform-origin: 50% 92%; } .purse { position: absolute; right: 12px; top: 12px; z-index: 2; padding: 7px 10px; border-radius: 11px; background: rgba(15, 9, 11, .72); }
+@keyframes swing { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+.try.drop .swing { animation: none; } .try.drop .swing i { opacity: 0; } .try.drop .swing img { animation: fall .5s cubic-bezier(.5, 0, .9, .6) both; } .try.drop .bag { animation: gulp .45s .4s ease-out; }
+@keyframes fall { 70% { opacity: 1; } to { transform: translateY(105px) scale(.7); opacity: 0; } } @keyframes gulp { 30% { transform: scale(1.14, .84); } 65% { transform: scale(.94, 1.07); } }
+.goods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; align-content: start; padding-bottom: 12px; }
+.goods button { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 10px; border-radius: 15px; background: var(--wood); border: 1px solid var(--line); }
+.goods button > img { width: min(76px, 82%); aspect-ratio: 1; } .goods b { margin-top: 4px; min-height: 2.3em; display: flex; align-items: center; font-size: 14px; line-height: 1.15; font-weight: 600; text-align: center; text-wrap: balance; }
+.goods small { display: flex; align-items: center; gap: 4px; height: 20px; margin-top: 3px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; } .goods small img { width: 17px; }
+.goods button:not(.worn) small:has(img) { color: var(--text); font-weight: 700; } .goods .far small { opacity: .5; } .goods .fit { border-color: rgba(246, 234, 216, .6); } .goods .worn { border-color: var(--lamp); background: var(--wood2); } .goods .worn small { color: var(--lamp); }
+#btnBuy { flex: none; margin: 10px 0 4px; } #btnBuy img { width: 23px; margin-left: -3px; }
+@media (prefers-reduced-motion: reduce) { .swing { animation: none; } }
 .scroll { overflow-y: auto; flex: 1; min-height: 0; touch-action: pan-y; }
 </style>
 </head>
 <body>
 <div class="page play">
   <div class="topbar"><button class="round" id="btnBack" aria-label="Назад"><i data-icon="back"></i></button><h1 class="title" id="title">Подарок на нитке</h1><button class="round" id="btnAgain" aria-label="Заново" hidden><i data-icon="undo"></i></button></div>
+  <button class="shopbtn" id="btnShop" hidden></button>
   <div class="scroll" id="menu"><div id="levels"></div></div>
+  <div class="shop" id="shop" hidden>
+    <div style="position:relative"><span class="purse" id="purse"></span><div class="try" id="try"></div></div>
+    <div class="seg" id="tabs"><button data-k="g">Вместо подарка</button><button data-k="b">Вместо мешка</button></div>
+    <div class="scroll goods" id="goods"></div>
+    <button class="btn btn-primary" id="btnBuy"></button>
+  </div>
   <canvas class="field" id="game" hidden></canvas>
 </div>
 <script type="module" src="game.js"></script>

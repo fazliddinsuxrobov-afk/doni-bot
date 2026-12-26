@@ -1,8 +1,9 @@
 // «Подарок на нитке»: разрежь нитки в нужный момент, чтобы подарок попал в мешок.
-import { $, sound, haptic, initPage, toHub, result, closeResult, saveBest, store, art } from '../../core/core.js';
+import { $, sound, haptic, initPage, toHub, result, closeResult, saveBest, store, art, plural, confetti } from '../../core/core.js';
 import { stage, pics, sprite, particles } from '../../core/stage.js';
 import { W, H, DT, create, step, swipe, snip, taps, tap, iceAt, sackAt, magAt, gunDeg, shut, CRACK } from './sim.js';
 import { LEVELS } from './levels.js';
+import { GIFTS, BAGS } from './skins.js';
 
 // главы по 20 уровней: название, что нового, цвета комнаты (стена, рисунок, свет, пол, край пола), рисунок на обоях, подсказка на первом уровне
 const CH = [
@@ -32,11 +33,44 @@ const CH = [
   ['Часовая башня', 'Всё ездит, лови нужную секунду.', '#241c12', '240,205,150', '225,170,90', '#403321', '#5f4c32', 'diamond'],
   ['Большой финал', 'Все предметы сразу. Самые трудные уровни.', '#1a1016', '255,214,160', '255,190,90', '#38222d', '#573647', 'fir'],
 ], PART = 20, AHEAD = 3; // в каждой главе открыты пройденные и ещё три следующих
-const KEY = 'rope_stars', S = stage($('#game'), { w: W, h: H }), IMG = pics(['gift', 'sack', 'star', 'fan', 'bell', 'magnet', 'mortar']), fx = particles();
+const KEY = 'rope_stars', S = stage($('#game'), { w: W, h: H }), IMG = pics(['star', 'fan', 'bell', 'magnet', 'mortar']), fx = particles();
 let done = [], n = -1, s = null, acc = 0, t = 0, trail = [], finger = null, press = null, shake = 0, squash = 0, ending = false, open = -1, paper = null;
 sound.preload(['select', 'drop', 'hit', 'rotate', 'splash', 'toggle', 'fire', 'notify']);
 
+// ---------- магазин: скины за звёзды ----------
+// потраченное считаем отдельно, поэтому рейтинг от покупок не меняется
+const LOOK = 'rope_skins', ALL = { g: GIFTS, b: BAGS }, own = new Set(), look = { g: GIFTS[0], b: BAGS[0] }, pic = {};
+let shop = false, tab = 'g', fit = { ...look }; // fit — что сейчас примеряем
+const id = (k, x) => `${k}:${x.id}`, has = (k, x) => !x.price || own.has(id(k, x)), total = () => done.reduce((a, v) => a + (v || 0), 0);
+const purse = () => Math.max(0, total() - Object.entries(ALL).reduce((q, [k, a]) => q + a.reduce((z, x) => z + (has(k, x) ? x.price : 0), 0), 0)), usual = () => !look.g.price && !look.b.price;
+const stars = n => plural(n, 'звезда', 'звезды', 'звёзд');
+function wear() { for (const k of ['g', 'b']) if (pic[k]?.id !== look[k].id) { pic[k] = new Image(); pic[k].id = look[k].id; pic[k].src = art(look[k].art); } }
+const keep = () => store.set(LOOK, JSON.stringify({ own: [...own], g: look.g.id, b: look.b.id }));
+function recall(v) { try { const q = JSON.parse(v || '{}') || {}; (q.own || []).forEach(x => own.add(x)); for (const k of ['g', 'b']) { const x = ALL[k].find(y => y.id === q[k]); if (x && has(k, x)) look[k] = x; } } catch (e) { /* испорчено — остаётся обычный вид */ } wear(); }
+function shopButton() {
+  const n = purse(), left = Object.entries(ALL).flatMap(([k, a]) => a.filter(x => !has(k, x)).map(x => x.price)), can = left.some(p => p <= n);
+  $('#btnShop').innerHTML = `<span class="pair"><img src="${art(look.b.art)}" alt=""><img src="${art(look.g.art)}" alt=""></span><span class="t"><b>Магазин</b><small>${!left.length ? 'Все скины твои' : can ? 'Хватает на новый скин' : `Ещё ${stars(Math.min(...left) - n)} до скина`}</small></span><em>${n}<img src="${art('star')}" alt="звёзд"></em>`;
+}
+function openShop() { shop = true; fit = { ...look }; $('#menu').hidden = $('#btnShop').hidden = true; $('#shop').hidden = false; $('#title').textContent = 'Магазин'; shelves(); $('#goods').scrollTop = 0; }
+function shelves() {
+  $('#purse').innerHTML = `${purse()}<img src="${art('star')}" alt="звёзд">`; document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.k === tab); b.setAttribute('aria-pressed', b.dataset.k === tab); });
+  $('#goods').innerHTML = ALL[tab].map(x => { const mine = has(tab, x), worn = look[tab] === x; return `<button data-id="${x.id}" class="${worn ? 'worn' : ''}${fit[tab] === x ? ' fit' : ''}${!mine && x.price > purse() ? ' far' : ''}"><img src="${art(x.art)}" alt="" loading="lazy" draggable="false"><b>${x.name}</b><small>${worn ? 'Выбрано' : mine ? 'Куплено' : `${x.price}<img src="${art('star')}" alt="звёзд">`}</small></button>`; }).join(''); fitting();
+}
+// примерка: выбранное качается на нитке над тем, что ловит
+function fitting(drop = false) {
+  const { g, b } = fit, x = fit[tab], n = purse(), mine = has(tab, x), B = $('#btnBuy'), Z = 1.3, box = $('#try'); box.className = 'try';
+  box.innerHTML = `<div class="swing"><i></i><img src="${art(g.art)}" alt="${g.name}" style="width:${g.size * Z}px;margin-left:${-g.size * Z / 2}px"></div><img class="bag" src="${art(b.art)}" alt="${b.name}" style="width:${b.size * Z}px;margin-left:${-(b.size / 2 + (b.lid[2] || 0)) * Z}px;bottom:${22 - b.size * Z * 0.09}px">`;
+  if (drop) { void box.offsetWidth; box.classList.add('drop'); }
+  B.disabled = mine || x.price > n; B.innerHTML = mine ? 'Выбрано' : x.price > n ? `Не хватает: ${stars(x.price - n)}` : `Купить за ${x.price}<img src="${art('star')}" alt="звёзд">`;
+}
+function take(x) { look[tab] = fit[tab] = x; wear(); keep(); }
+function buy() {
+  const x = fit[tab]; if (has(tab, x) || x.price > purse()) return;
+  own.add(id(tab, x)); take(x); sound.play('win', { vol: 0.5 }); haptic.note('success'); confetti(40); const y = $('#goods').scrollTop; shelves(); $('#goods').scrollTop = y; fitting(true);
+}
+
 function menu() {
+  shop = false; $('#shop').hidden = true; $('#btnShop').hidden = false; shopButton();
   const from = n; n = -1; s = null; closeResult();
   $('#game').hidden = true; $('#btnAgain').hidden = true; $('#menu').hidden = false; $('#title').textContent = 'Подарок на нитке';
   const next = Math.max(0, LEVELS.findIndex((_, i) => done[i] == null)); open = ((from >= 0 ? from : next) / PART) | 0; list(next);
@@ -52,7 +86,7 @@ function list(next = Math.max(0, LEVELS.findIndex((_, i) => done[i] == null))) {
 }
 function play(i) {
   closeResult(); n = i; s = create(LEVELS[i]); acc = 0; trail = []; ending = false; squash = 0; fx.clear(); press = null; paper = wall((i / PART) | 0);
-  $('#menu').hidden = true; $('#game').hidden = false; $('#btnAgain').hidden = false; $('#title').textContent = `Уровень ${i + 1}`; S.fit();
+  $('#menu').hidden = $('#btnShop').hidden = true; $('#game').hidden = false; $('#btnAgain').hidden = false; $('#title').textContent = `Уровень ${i + 1}`; S.fit();
 }
 const EV = {
   star(st) { fx.burst(st.x, st.y, ['#ffd27a', '#fff3cf', '#f5ab45'], 14, 170, 4); sound.play('select', { vol: 0.7, rate: 1 + s.got * 0.12 }); haptic.impact('light'); },
@@ -66,21 +100,21 @@ const EV = {
   gun() { sound.play('drop', { vol: 0.5, rate: 0.85 }); haptic.impact('light'); },
   mag() { sound.play('click', { vol: 0.5, rate: 0.7 }); haptic.tap(); },
   hook() { sound.play('rotate', { vol: 0.6 }); haptic.tap(); },
-  broke() { fx.burst(s.gift.x, s.gift.y, ['#c8372d', '#e9b44c', '#fff', '#9ecbe8'], 30, 260, 5, 0.9); shake = 0.3; sound.play('hit', { vol: 0.6 }); haptic.impact('heavy'); fail('Подарок разбился', 'Сосульки острые, лучше их облететь'); },
-  lost() { sound.play('drop', { vol: 0.5, rate: 0.7 }); s.why === 'shut' ? fail('Мешок ещё завязан', 'Сначала задень подарком все колокольчики') : fail('Мимо мешка', 'Попробуй чуть раньше или позже'); },
-  win() { squash = 1; const [sx, sy] = sackAt(s.L, s.t); fx.burst(sx, sy - 40, ['#ffd27a', '#c8372d', '#f6ead8'], 26, 230, 4, 0.8); sound.play('confirm'); finish(); },
+  broke() { fx.burst(s.gift.x, s.gift.y, look.g.bits, 30, 260, 5, 0.9); shake = 0.3; sound.play('hit', { vol: 0.6 }); haptic.impact('heavy'); fail(usual() ? 'Подарок разбился' : `${look.g.name}: авария`, 'Сосульки острые, лучше их облететь'); },
+  lost() { sound.play('drop', { vol: 0.5, rate: 0.7 }); s.why === 'shut' ? fail(usual() ? 'Мешок ещё завязан' : 'Ещё закрыто', 'Сначала задень все колокольчики') : fail(usual() ? 'Мимо мешка' : 'Мимо', 'Попробуй чуть раньше или позже'); },
+  win() { squash = 1; const [sx, sy] = sackAt(s.L, s.t); fx.burst(sx, sy - 40, look.b.bits, 26, 230, 4, 0.8); sound.play('confirm'); finish(); },
 };
 function fail(title, sub) {
   if (ending) return; ending = true; const at = n;
-  setTimeout(() => { if (n !== at || !ending) return; result({ icon: 'gift', title, sub, lose: true, buttons: [{ text: 'Ещё раз', cls: 'btn-primary', onClick: () => play(at) }, { text: 'Уровни', onClick: menu }] }); }, 600);
+  setTimeout(() => { if (n !== at || !ending) return; result({ icon: look.g.art, title, sub, lose: true, buttons: [{ text: 'Ещё раз', cls: 'btn-primary', onClick: () => play(at) }, { text: 'Уровни', onClick: menu }] }); }, 600);
 }
 function finish() {
   if (ending) return; ending = true; const at = n, got = s.got;
   const record = done[at] != null && got > done[at]; done[at] = Math.max(done[at] ?? 0, got); store.set(KEY, JSON.stringify(done));
-  const total = done.reduce((a, v) => a + (v || 0), 0); saveBest('rope', total);
+  const sum = total(); saveBest('rope', sum);
   setTimeout(() => {
     if (n !== at || !ending) return; const last = at === LEVELS.length - 1;
-    result({ icon: got === 3 ? 'star' : 'sack', title: total === LEVELS.length * 3 ? 'Собраны все звёзды!' : last ? 'Последний уровень пройден!' : 'Подарок в мешке!', sub: got === 3 ? 'Собраны все три звезды' : 'Можно вернуться за остальными звёздами', record, stats: [[`${got} из 3`, 'звёзды'], [`${total} из ${LEVELS.length * 3}`, 'всего']],
+    result({ icon: got === 3 ? 'star' : look.b.art, title: sum === LEVELS.length * 3 ? 'Собраны все звёзды!' : last ? 'Последний уровень пройден!' : usual() ? 'Подарок в мешке!' : 'Точно в цель!', sub: got === 3 ? 'Собраны все три звезды' : 'Можно вернуться за остальными звёздами', record, stats: [[`${got}/3`, 'звёзды'], [sum, 'всего'], [purse(), 'на скины']],
       buttons: [last ? { text: 'Уровни', cls: 'btn-primary', onClick: menu } : { text: 'Дальше', cls: 'btn-primary', onClick: () => play(at + 1) }, { text: 'Ещё раз', onClick: () => play(at) }, ...(last ? [] : [{ text: 'Уровни', onClick: menu }])] });
   }, 700);
 }
@@ -133,11 +167,11 @@ function draw(c) {
     c.globalAlpha = 1; peg(c, r.x, r.y, r.el ? '#59b98a' : '#e9b44c'); if (r.mv) wheel(c, r.x, r.y);
   }
   for (const q of s.guns) gun(c, q);
-  if (!s.gun && (s.state === 'play' || s.state === 'lost')) sprite(c, IMG.gift, s.gift.x, s.gift.y, 58, s.gift.rot);
+  if (!s.gun && (s.state === 'play' || s.state === 'lost')) sprite(c, pic.g, s.gift.x, s.gift.y, look.g.size, s.gift.rot);
   if (s.bubble) bubble(c, s.gift.x, s.gift.y, 38 + Math.sin(t * 5) * 1.2);
   if (s.state === 'play') away(c, light);
   if (L.sack[2]) sled(c, sx, sy + 14);
-  c.save(); c.translate(sx, sy + 14); c.scale(1 + squash * 0.16 * Math.sin(squash * 9), 1 - squash * 0.14 * Math.sin(squash * 9)); sprite(c, IMG.sack, 0, -42, 98); if (shut(s)) tied(c); c.restore();
+  c.save(); c.translate(sx, sy + 14); c.scale(1 + squash * 0.16 * Math.sin(squash * 9), 1 - squash * 0.14 * Math.sin(squash * 9)); const { size, lid } = look.b; sprite(c, pic.b, -(lid[2] || 0), -1.8 - size * 0.41, size); if (shut(s)) { c.translate(0, 62 - lid[0]); c.scale(lid[1] / 30, 1); tied(c); } c.restore();
   fx.draw(c);
   if (trail.length > 1) { c.strokeStyle = '#fff'; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i]; if (b.first) continue; c.globalAlpha = b.l * 4; c.lineWidth = 1 + b.l * 18; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); } c.globalAlpha = 1; }
   if (n === 0 && s.ropes.some(r => !r.cut)) { const q = (t * 0.7) % 1; c.globalAlpha = Math.sin(q * Math.PI); c.fillStyle = '#fff'; c.beginPath(); c.arc(130 + q * 100, 150, 9, 0, 7); c.fill(); c.globalAlpha = 1; say(c, tip, 1); }
@@ -164,7 +198,7 @@ function wall(k) {
 // подарок улетел за край, но ещё вернётся: у края видно, где он
 function away(c, light) {
   const { x, y } = s.gift, X = Math.max(S.left + 34, Math.min(S.right - 34, x)), Y = Math.max(S.top + 34, y); if (y > S.top - 14 && x > S.left - 14 && x < S.right + 14) return;
-  c.fillStyle = 'rgba(12,7,9,.78)'; c.beginPath(); c.arc(X, Y, 20, 0, 7); c.fill(); c.strokeStyle = `rgba(${light},.9)`; c.lineWidth = 2; c.stroke(); sprite(c, IMG.gift, X, Y, 26);
+  c.fillStyle = 'rgba(12,7,9,.78)'; c.beginPath(); c.arc(X, Y, 20, 0, 7); c.fill(); c.strokeStyle = `rgba(${light},.9)`; c.lineWidth = 2; c.stroke(); sprite(c, pic.g, X, Y, 26);
   c.save(); c.translate(X, Y); c.rotate(Math.atan2(y - Y, x - X)); c.fillStyle = `rgba(${light},1)`; c.beginPath(); c.moveTo(30, 0); c.lineTo(22, -6); c.lineTo(22, 6); c.fill(); c.restore();
 }
 // тяжесть перевёрнута: по стене плывут стрелки вверх
@@ -220,7 +254,7 @@ function gun(c, q) {
   sprite(c, IMG.mortar, q.x - dx * back, q.y - dy * back, 78, a); if (full) ring(c, q.x, q.y, 45, '#ffd27a');
 }
 function shelf(c, x, y, r) { c.fillStyle = '#2a170d'; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(x + k * (r - 16), y + 8); c.lineTo(x + k * (r - 16), y + 34); c.lineTo(x + k * (r - 40), y + 8); c.fill(); } const g = c.createLinearGradient(0, y, 0, y + 11); g.addColorStop(0, '#a56b3c'); g.addColorStop(1, '#5d3820'); c.fillStyle = g; c.beginPath(); c.roundRect(x - r, y, r * 2, 11, 4); c.fill(); }
-// завязанный мешок: верёвка с бантом поверх горловины
+// пока не собраны колокольчики, горловина закрыта тканью и завязана бантом
 function tied(c) {
   c.lineCap = 'round'; c.fillStyle = '#8f1d18'; c.beginPath(); c.moveTo(-30, -62); c.quadraticCurveTo(-22, -84, 0, -86); c.quadraticCurveTo(22, -84, 30, -62); c.quadraticCurveTo(0, -52, -30, -62); c.fill(); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 2; for (const k of [-14, -4, 7, 16]) { c.beginPath(); c.moveTo(k * 0.7, -84); c.lineTo(k * 1.4, -60); c.stroke(); }
   c.strokeStyle = '#ffd27a'; c.lineWidth = 6; c.beginPath(); c.moveTo(-31, -62); c.quadraticCurveTo(0, -51, 31, -62); c.stroke(); c.lineWidth = 4.5; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(0, -57); c.bezierCurveTo(k * 8, -76, k * 27, -72, k * 20, -60); c.quadraticCurveTo(k * 13, -54, 0, -57); c.stroke(); c.beginPath(); c.moveTo(0, -57); c.lineTo(k * 12, -42); c.stroke(); } c.fillStyle = '#e9a030'; c.beginPath(); c.arc(0, -57, 5, 0, 7); c.fill();
@@ -265,12 +299,22 @@ cv.addEventListener('pointercancel', () => { finger = press = null; });
 $('#levels').addEventListener('click', e => { const b = e.target.closest('button');
   if (b?.dataset.c) { open = open === +b.dataset.c ? -1 : +b.dataset.c; sound.play('toggle'); list(); if (open >= 0) $(`#levels [data-c="${open}"]`).scrollIntoView({ block: 'nearest' }); return; }
   if (b && !b.disabled) { sound.play('confirm'); play(+b.dataset.i); } });
-const back = () => (n >= 0 ? (sound.play('back'), menu()) : toHub());
+$('#btnShop').addEventListener('click', () => { sound.play('confirm'); openShop(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === tab) return; fit[tab] = look[tab]; tab = b.dataset.k; sound.play('toggle'); shelves(); $('#goods').scrollTop = 0; });
+// своё надевается сразу, чужое сначала примеряем
+$('#goods').addEventListener('click', e => {
+  const b = e.target.closest('button'), x = b && ALL[tab].find(y => y.id === b.dataset.id); if (!x) return; const y = $('#goods').scrollTop; haptic.tap();
+  if (has(tab, x)) { sound.play('select', { vol: 0.6 }); take(x); } else { sound.play('click', { vol: 0.6 }); fit[tab] = x; } shelves(); $('#goods').scrollTop = y;
+});
+$('#btnBuy').addEventListener('click', buy);
+const back = () => (n >= 0 || shop ? (sound.play('back'), menu()) : toHub());
 $('#btnBack').addEventListener('click', back);
 $('#btnAgain').addEventListener('click', () => { sound.play('toggle'); play(n); });
 
 initPage({ back });
-try { done = JSON.parse((await store.get(KEY)) || '[]') || []; } catch (e) { done = []; }
+const [marks, skins] = await Promise.all([store.get(KEY), store.get(LOOK)]);
+try { done = JSON.parse(marks || '[]') || []; } catch (e) { done = []; }
+recall(skins);
 menu();
 S.loop(update, draw);
-window.__game = { get s() { return s; }, get n() { return n; }, play, snip, S, LEVELS };
+window.__game = { get s() { return s; }, get n() { return n; }, play, snip, S, LEVELS, look, ALL, purse, wear };
