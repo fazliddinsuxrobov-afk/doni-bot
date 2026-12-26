@@ -8,9 +8,9 @@ const FOES = {
   easy: { name: 'Снеговик', pic: 'snowman', depth: 1, noise: 70, ms: 150 }, mid: { name: 'Дед Мороз', pic: 'santa', depth: 3, noise: 12, ms: 450 }, hard: { name: 'Королева', pic: 'queen', depth: 6, noise: 0, ms: 900 }, two: { name: 'Вдвоём', pic: 'kid' },
 };
 const MAGIC = { ice: ['Лёд', 'заморозь чужую фигуру на два её хода', 'ice'], shield: ['Щит', 'твою фигуру нельзя взять один ход', 'shield'], jump: ['Прыжок', 'поставь свою фигуру на любую клетку своей половины', 'jump'] };
-const SAVE = 'chess_state', CFG = 'chess_cfg', NAMES = { p: 'пешку', n: 'коня', b: 'слона', r: 'ладью', q: 'ферзя' };
+const SAVE = 'chess_state', CFG = 'chess_cfg', NAMES = { p: 'пешку', n: 'коня', b: 'слона', r: 'ладью', q: 'ферзя' }, WHO = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' };
 const FULL = () => ({ ice: 1, shield: 1, jump: 1 });
-let cfg = { kind: 'magic', foe: 'easy' }, g = null, sel = null, cast = null, busy = false, els = [], token = 0, screen = '';
+let cfg = { kind: 'magic', foe: 'easy' }, g = null, sel = null, cast = null, busy = false, els = [], token = 0, screen = '', hint = null;
 sound.preload(['drop', 'select', 'hit', 'rotate', 'notify']);
 try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(CFG) || '{}') }; } catch (e) { /* первый запуск */ }
 
@@ -46,10 +46,16 @@ function targets() {
   if (cast === 'jump' && sel == null) return g.s.b.flatMap((p, i) => (p && p[0] === g.s.turn && p[1] !== 'k' && !E.frozen(g.s, i) ? [i] : []));
   return [];
 }
+// нельзя — значит, надо сказать почему и показать, кто мешает
+function refuse(w) {
+  const i = w.by[0], who = `${WHO[g.s.b[i][1]]}${E.frozen(g.s, i) ? ', даже во льду' : ''}`; hint = { s: g.s, sq: w.by };
+  g.note = w.k === 'shield' ? 'Эта фигура под щитом, взять нельзя' : w.k === 'king' ? (w.cap ? `Королю нельзя: её защищает ${who}` : `Королю туда нельзя: там бьёт ${who}`) : w.k === 'check' ? 'Тебе шах! Сначала спаси короля' : `Нельзя: короля ударит ${who}`;
+  sound.play('error', { vol: 0.35 }); haptic.note('warning'); draw();
+}
 const options = () => (sel == null ? [] : cast === 'jump' ? E.jumps(g.s, sel) : E.moves(g.s).filter(m => m.from === sel));
 function draw() {
   const s = g.s, chk = E.inCheck(s) ? s.b.indexOf(s.turn + 'k') : -1, go = options(), aim = targets();
-  document.querySelectorAll('.sq').forEach((el, i) => { const m = go.find(q => q.to === i); el.className = `sq${((i >> 3) + i) & 1 ? ' d' : ''}${g.last?.includes(i) ? ' last' : ''}${sel === i ? ' sel' : ''}${chk === i ? ' chk' : ''}${m ? ` go${m.cap ? ' x' : ''}` : ''}${aim.includes(i) ? ' aim' : ''}`; });
+  document.querySelectorAll('.sq').forEach((el, i) => { const m = go.find(q => q.to === i); el.className = `sq${((i >> 3) + i) & 1 ? ' d' : ''}${g.last?.includes(i) ? ' last' : ''}${sel === i ? ' sel' : ''}${chk === i ? ' chk' : ''}${m ? ` go${m.cap ? ' x' : ''}` : ''}${aim.includes(i) || (hint?.s === s && hint.help?.includes(i)) ? ' aim' : ''}${hint?.s === s && hint.sq?.includes(i) ? ' why' : ''}`; });
   els.forEach((el, i) => { if (!el) return; el.classList.toggle('ice', E.frozen(s, i)); el.classList.toggle('shield', E.guarded(s, i)); });
   const two = g.foe === 'two', net = isNet(), top = net && g.me === 'b' ? 'w' : 'b', low = top === 'b' ? 'w' : 'b';
   const side = (id, c, name, pic) => { const el = $(id), say = net && g.says[c]; el.classList.toggle('act', s.turn === c && !g.over); el.classList.toggle('off', net && c !== g.me && g.away); el.innerHTML = `<img class="f" src="${art(pic)}" alt=""><b>${esc(name)}</b>${say ? `<span class="bub">${esc(say)}</span>` : `<div class="took">${g.took[c].map(p => `<img src="${art(`ch-${p}`)}" alt="">`).join('')}</div>`}${net ? `<span class="clk" data-c="${c}"></span>` : ''}`; };
@@ -101,11 +107,12 @@ async function finish(st) {
     stats: [[turns, 'ходов'], ...(two ? [] : [[a.best ?? (await bests()).chess ?? 0, 'побед всего']])], buttons: [{ text: 'Ещё партию', cls: 'btn-primary', onClick: () => { cfg.kind = g.kind; cfg.foe = g.foe; begin(); } }, { text: 'Сменить соперника', onClick: menu }] });
 }
 $('#board').addEventListener('click', async e => {
-  const q = e.target.closest('.sq'); if (!q || busy || !g || g.over || g.s.turn !== mine()) return; const i = +q.dataset.i, s = g.s, p = s.b[i], me = s.turn;
+  const q = e.target.closest('.sq'); if (!q || busy || !g || g.over || g.s.turn !== mine()) return; const i = +q.dataset.i, s = g.s, p = s.b[i], me = s.turn; hint = null;
   if (cast === 'ice' || cast === 'shield') { if (!targets().includes(i)) { cast = null; return draw(); } snap(); tell({ k: cast, sq: i }); g.s = cast === 'ice' ? E.castIce(s, i) : E.castShield(s, i); g.left[me][cast] = 0; g.note = cast === 'ice' ? 'Заморожено! Теперь ходи' : 'Щит стоит. Теперь ходи'; cast = null; sound.play('rotate'); haptic.impact('medium'); draw(); save(); return; }
   const list = options().filter(m => m.to === i);
   if (list.length) { let m = list[0]; if (m.promo) { const my = token, t = await askPromo(me); if (my !== token || !g || g.over) return; m = list.find(x => x.promo === t); } snap(); tell({ k: 'move', from: m.from, to: m.to, promo: m.promo || null, jump: !!m.jump }); if (m.jump) g.left[me].jump = 0; chain = go(m); return; }
-  if (p && p[0] === me && !(cast === 'jump' && p[1] === 'k')) { if (E.frozen(s, i)) { g.note = 'Эта фигура во льду'; sel = null; sound.play('error', { vol: 0.4 }); } else { sel = sel === i ? null : i; g.note = ''; sound.play('click', { vol: 0.5 }); haptic.tap(); } } else { sel = null; cast = null; }
+  if (sel != null && !cast && p?.[0] !== me) { const w = E.why(s, sel, i); if (w) return refuse(w); }
+  if (p && p[0] === me && !(cast === 'jump' && p[1] === 'k')) { if (E.frozen(s, i)) { g.note = 'Эта фигура во льду'; sel = null; sound.play('error', { vol: 0.4 }); } else { sel = sel === i ? null : i; g.note = ''; sound.play('click', { vol: 0.5 }); haptic.tap(); if (sel != null && !cast && E.inCheck(s)) { const all = E.moves(s).map(m => m.from); if (!all.includes(i)) { hint = { s, help: all }; g.note = 'Тебе шах! Ходить могут только эти фигуры'; } } } } else { g.note = ''; sel = null; cast = null; }
   draw();
 });
 $('#magic').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; cast = cast === b.dataset.m ? null : b.dataset.m; sel = null; g.note = ''; sound.play('toggle'); haptic.tap(); draw(); });

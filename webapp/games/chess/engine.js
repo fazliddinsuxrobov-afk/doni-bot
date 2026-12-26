@@ -58,12 +58,23 @@ export function make(s, m) {
   b[m.to] = m.promo ? me + m.promo : p; b[m.from] = null;
   if (m.castle) { const r = m.from & 56; if (m.castle > 0) { b[r + 5] = b[r + 7]; b[r + 7] = null; } else { b[r + 3] = b[r]; b[r] = null; } }
   if (n.castle) { let c = n.castle; if (p[1] === 'k') c = c.replace(me === 'w' ? /[KQ]/g : /[kq]/g, ''); for (const [sq, k] of [[0, 'q'], [7, 'k'], [56, 'Q'], [63, 'K']]) if (m.from === sq || m.to === sq) c = c.replace(k, ''); n.castle = c; }
+  // замороженную фигуру съели — лёд исчезает вместе с ней, а не достаётся тому, кто встанет на её клетку
+  if (m.cap && n.ice[other(me)]?.sq === (m.ep ? (m.from >> 3) * 8 + (m.to & 7) : m.to)) n.ice[other(me)] = null;
   if (n.shield[me]?.sq === m.from) n.shield[me] = { ...n.shield[me], sq: m.to };
   n.ep = m.dbl ? (m.from + m.to) / 2 : -1; n.half = p[1] === 'p' || m.cap ? 0 : s.half + 1; n.turn = other(me); n.ply = s.ply + 1;
   return n;
 }
 export function legal(s, caps = false) { return pseudo(s, caps).map(m => ({ m, n: make(s, m) })).filter(({ n }) => !inCheck(n, s.turn)); }
 export const moves = s => legal(s).map(x => x.m);
+// чьи фигуры бьют клетку: остальные только загораживают
+const hitters = (b, sq, by) => b.flatMap((p, i) => (p && p[0] === by && attacked(b.map((q, j) => (q && q[0] === by && j !== i ? other(by) + 'p' : q)), sq, by) ? [i] : []));
+// почему так ходить нельзя: shield — цель под щитом, king — король попадёт под удар, check — шах не снят, pin — откроется король; by — кто мешает
+export function why(s, from, to) {
+  const p = s.b[from], me = s.turn; if (!p || p[0] !== me) return null;
+  const m = pseudo({ ...s, shield: { w: null, b: null } }, false).find(q => q.from === from && q.to === to); if (!m) return null;
+  const prey = m.ep ? (from >> 3) * 8 + (to & 7) : to; if (m.cap && guarded(s, prey)) return { k: 'shield', by: [prey], cap: true };
+  const n = make(s, m), by = hitters(n.b, n.b.indexOf(me + 'k'), other(me)); return by.length ? { k: p[1] === 'k' ? 'king' : inCheck(s) ? 'check' : 'pin', by, cap: !!m.cap } : null;
+}
 
 // ---------- магия: каждая один раз за партию ----------
 export function castIce(s, sq) { const p = s.b[sq]; if (!p || p[0] === s.turn || p[1] === 'k') return null; const n = clone(s); n.ice[p[0]] = { sq, until: s.ply + 3 }; return n; }

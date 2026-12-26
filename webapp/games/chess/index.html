@@ -26,6 +26,7 @@
 #board { position: relative; width: min(100%, calc(100vh - var(--top) - var(--bottom) - 300px)); min-width: 270px; aspect-ratio: 1; margin: 8px auto; border-radius: 8px; box-shadow: 0 0 0 7px #35231f, 0 0 0 8px var(--line), 0 14px 34px rgba(0, 0, 0, .5); touch-action: manipulation; }
 .sq { position: absolute; width: 12.5%; height: 12.5%; background: #c6a57b; } .sq.d { background: #7b5138; }
 .sq.last::before { content: ''; position: absolute; inset: 0; background: rgba(245, 171, 69, .42); } .sq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(245, 171, 69, .75); }
+.sq.why::before { content: ''; position: absolute; inset: 0; background: rgba(255, 74, 54, .7); animation: aim .45s ease 4 alternate; }
 .sq.chk::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #ff4a36 10%, rgba(255, 74, 54, .1) 75%); }
 .sq.go::after { content: ''; position: absolute; left: 36%; top: 36%; width: 28%; height: 28%; border-radius: 50%; background: rgba(35, 20, 14, .5); z-index: 3; } .sq.go.x::after { left: 5%; top: 5%; width: 90%; height: 90%; background: none; border: 3px solid rgba(200, 40, 30, .85); }
 .sq.aim { cursor: pointer; } .sq.aim::after { content: ''; position: absolute; inset: 4%; border-radius: 8px; border: 3px solid #8fd2ff; z-index: 3; animation: aim 1s ease infinite alternate; } @keyframes aim { from { opacity: .35; } }
