@@ -1,4 +1,4 @@
-// Собирает уровни «Подарка на нитке»: первые 16 придуманы вручную и не меняются, остальные ищет сам.
+// Собирает уровни 1–100 «Подарка на нитке» (101–500 — в rope-more.mjs): первые 16 придуманы вручную и не меняются, остальные ищет сам.
 // Предметы ставит прямо на путь подарка, мешок — туда, куда он прилетает, сосульки — рядом с путём. Уровень годится,
 // только если проходится на три звезды с запасом по времени и каждый предмет в нём нужен.
 // Проходить должен человек, а не программа: рука ошибается на ±70 мс, реакция 0,35 с, перед первым разрезом можно подумать хоть 10 секунд.
@@ -175,7 +175,7 @@ else {
       for (const s of slots) { const r = res[s.n]; if (!r.out.length) { miss++; console.error(`глава ${c + 1}, «${s.parts.join(' ')}»: не нашлось (${r.seen} расстановок)`); continue; } const near = got.slice(-3); got.push({ ...r.out.sort((a, b) => Math.min(...near.map(x => far(b, x)), 400) + b.ok * 6 - Math.min(...near.map(x => far(a, x)), 400) - a.ok * 6)[0], s, n: r.seen }); }
       got.forEach(g => console.error(`${String(list.push(g)).padStart(3)}. ${g.s.parts.join(' ').padEnd(24)} удачных ${(g.rate * 100).toFixed(1).padStart(5)}%, запас ${g.ok}/14, ${g.t.toFixed(1)} с, расстановок ${g.n}`));
     }
-    print(list.map(x => x.L));
+    print([...list.map(x => x.L), ...LEVELS.slice(100)]); // 101–500 собирает rope-more.mjs
     console.error(`всего ${list.length}, пустых мест ${miss}`); process.exitCode = miss ? 1 : 0;
   }
 }

@@ -1,4 +1,4 @@
-// «Пазлы»: 100 картинок, чем дальше, тем больше деталей. Картинки — рендеры своих моделек.
+// «Пазлы»: 150 картинок, чем дальше, тем больше деталей. Картинки — рендеры своих моделек.
 import { $, sound, haptic, art, esc, initPage, toHub, result, closeResult, saveBest, bests, store, shuffle, rand, fmtTime, toast } from '../../core/core.js';
 import { PICS, PARTS, side } from './pics.js';
 

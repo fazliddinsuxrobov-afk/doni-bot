@@ -1,4 +1,4 @@
-// Ещё 94 картинки для пазлов. Каждая — строчка: место, свет и список моделек.
+// Картинки 7–100 для пазлов (101–150 — в pictures-new.js). Каждая — строчка: место, свет и список моделек.
 // Моделька: [имя, x, z, размер, поворот, высота, настройки, наклон вперёд, наклон вбок]
 import * as THREE from '../../webapp/vendor/three.module.min.js';
 import { ITEMS, M, std, glossy, glow, tex, add, put, rbox, sph, cyl, tor, bumpy, sweep, bow, lathe } from './items.js';
@@ -41,6 +41,7 @@ const rails = (s, z = 0) => { for (const k of [-.45, .45]) add(s, rbox(30, .08, 
 const PASTEL = [0xb8271f, 0x2b5b9e, 0x2a7a55, 0xe9a52b, 0x6a2c96, 0xf3e6cf];
 const grid = (n, step, f) => { const out = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) out.push(f((i - (n - 1) / 2) * step, (j - (n - 1) / 2) * step, i, j)); return out; };
 
+export { SKY, FIRS, snow, ice, room, flat, sea, air, lights, peaks, cloud, planet, branch, berries, board, hang, road, rails, grid, water, place };
 export const MORE = {
   penguins: ice({ sky: 'teal', moon: [3.2, 6.4, -14, 1] }, [['penguin', -1.9, 0, 1.55, .3, 0, { scarf: 0xb8271f }], ['penguin', 1.5, -.3, 1.7, -.25, 0, { scarf: 0x2a7a55, hat: 0x2a7a55 }], ['penguin', -.1, 1.6, .95, .05, 0, { scarf: 0xe9a52b }], ['gift', 3.1, 1.2, .5, .4]]),
   deer: snow({ sky: 'dusk', firs: 'b' }, [['deer', 0, 0, 1.45, -.35], ['gift', -2.4, 1.4, .7, .4], ['gift', 2.5, 1.5, .6, -.3, 0, { box: 0x2b5b9e }]]),

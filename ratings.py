@@ -45,8 +45,8 @@ BOARDS = {
     "sudoku:m": Board("sudoku", 40, 86_400, low=True),
     "sudoku:h": Board("sudoku", 40, 86_400, low=True),
     "bubbles": Board("bubbles", hi=500),
-    "rope": Board("rope", hi=300),
-    "jigsaw": Board("jigsaw", hi=100),
+    "rope": Board("rope", hi=1_500),
+    "jigsaw": Board("jigsaw", hi=150),
     "defense": Board("defense", hi=20),
     "shop": Board("shop", 61, 5_000_000),  # начинают с 60 монет
     "life": Board("life", hi=2_000),

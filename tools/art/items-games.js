@@ -39,6 +39,21 @@ Object.assign(ITEMS, {
     for (let i = 0; i < 4; i++) add(g, rbox(0.62, 0.26, 0.06, 0.11), M.steel, [cos(i * PI / 2) * 0.34, 1 + sin(i * PI / 2) * 0.34, 0.12], [0.35, 0.3, i * PI / 2]);
     add(g, sph(0.14), M.gold, [0, 1, 0.18]); return g;
   },
+  // магнит полюсами вниз
+  magnet() {
+    const g = new THREE.Group(), red = glossy(0xb01a1a, { roughness: 0.25 }), arc = new THREE.TorusGeometry(0.62, 0.27, 28, 64, PI); arc.scale(1, 1, 1.05);
+    add(g, arc, red, [0, 1.15, 0]);
+    for (const k of [-1, 1]) { add(g, cyl(0.27, 0.27, 0.5, 40), red, [k * 0.62, 0.9, 0]); add(g, cyl(0.285, 0.285, 0.34, 40), M.steel, [k * 0.62, 0.48, 0]); add(g, tor(0.28, 0.035), M.gold, [k * 0.62, 0.66, 0], [PI / 2, 0, 0]); }
+    add(g, extr(starShape(0.17, 0.08), 0.08, 0.02), M.gold, [0, 1.78, 0.27]); return g;
+  },
+  // ствол пушки дулом вверх: поворачивается вокруг середины картинки
+  mortar() {
+    const g = new THREE.Group();
+    const t = tex(256, 256, (c, w, h) => { c.fillStyle = '#1f5a44'; c.fillRect(0, 0, w, h); c.fillStyle = '#e9d9b8'; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) starAt(c, 16 + i * 32 + (j % 2) * 16, 34 + j * 62, 9); });
+    add(g, lathe([[0, 0], [0.5, 0.04], [0.72, 0.26], [0.76, 0.6], [0.7, 1.2], [0.66, 1.72], [0.8, 1.8], [0.8, 2], [0.62, 2], [0.58, 1.5], [0, 1.5]], 72), glossy(0xffffff, { map: t }));
+    add(g, cyl(0.6, 0.58, 0.02), std(0x120a0c, { roughness: 1 }), [0, 1.86, 0]);
+    add(g, tor(0.78, 0.075), M.gold, [0, 1.9, 0], [PI / 2, 0, 0]); add(g, tor(0.77, 0.06), M.gold, [0, 0.52, 0], [PI / 2, 0, 0]); add(g, tor(0.72, 0.04), M.gold, [0, 1.12, 0], [PI / 2, 0, 0]); return g;
+  },
   // ---------- защита ёлки ----------
   cannon() {
     const g = new THREE.Group();
