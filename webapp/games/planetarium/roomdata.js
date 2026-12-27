@@ -19,8 +19,8 @@ export const LAYERS = {
   off_reel0: [0, 0, 0, 0],
   off_reel1: [0, 0, 0, 0],
   morn_wall: [-140.0, 0.0, 1400.0, 1300.0],
-  morn_desk: [-140.0, 551.0, 1400.0, 749.0],
-  hall: [0, 325.0, 1120, 231],
+  morn_desk: [-140, 552, 1400, 748],
+  hall: [0, 325.0, 1120, 231], hall_morn: [0, 325.0, 1120, 231],
   fore: [0, 0, 1240, 1240],
 };
 export const ROOM_FILES = {

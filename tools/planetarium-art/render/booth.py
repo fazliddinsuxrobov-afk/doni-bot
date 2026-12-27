@@ -23,7 +23,7 @@ def door_frames(stl, dk, rubber, black):  # рама, рельсы, короб �
         X = lambda d: s * (2.2 - d)
         def bx(d0, y0, z0, d1, y1, z1, m, b=.01): a, c = sorted((X(d0), X(d1))); return box(a, y0, z0, c, y1, z1, m, b)
         fr = metal('#56636a', .72, .42, seed=31. + s); bl = metal('#7a7d78', .35, .28, gloss=.85, seed=4.)
-        for z0, z1 in ((DZ0, DZ0 + .13), (DZ1 - .13, DZ1)):
+        for z0, z1 in ((DZ0 - .005, DZ0 + .13), (DZ1 - .13, DZ1 + .005)):  # не вровень со стеной: иначе торец чёрный
             bx(-.2, 0, z0, .07, DH + .1, z1, fr, .014); zc = (z0 + z1) / 2; cyl((X(.105), zc, .12), (X(.105), zc, DH), .017, bl); [bx(.05, y, zc - .034, .13, y + .05, zc + .034, stl, .006) for y in (.1, .75, 1.4, DH - .06)]
             screws([(X(.07), .22 + i * .27, z0 + .03) for i in range(8)] + [(X(.07), .22 + i * .27, z1 - .03) for i in range(8)], .013, stl, (-s, 0, 0))
         bx(-.2, -.01, DZ1, .05, .03, DZ0, stl, .004); quad([(X(-.05), .031, DZ1), (X(.05), .031, DZ1), (X(.05), .031, DZ0), (X(-.05), .031, DZ0)], picture(f'{TX}/hazard.png', .6, .6))

@@ -60,7 +60,7 @@ export class Cams {
     s.live?.(g, t, this, q.I);
     for (const { w, r } of drawn) if (w === 'lunokhod') { const lit = this.art.lunokhod.lit; if (r.light) headGlow(g, ...r.light, lit); if (r.back) headGlow(g, ...r.back, 70, 0.5 * lit); if (r.mirror) this.reflect(g, P, lit); }
     if (st.doc) this.spark(g, ...this.docPoint(st.room));
-    if (st.nose) nose(g, st.nose, this.art[st.nose], W, H);
+    if (st.nose) nose(g, st.nose, this.art[st.nose], W, H, st.noseLeft);
     this.film(g, st.noise || 0);
     return this.out;
   }

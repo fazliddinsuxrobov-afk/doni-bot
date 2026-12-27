@@ -1,6 +1,7 @@
 // Весь звук: стороны, расстояние, фон, удар. Пока записи нет, вместо неё играет заглушка из synth.js.
 import { RATE, COUNTS, VOICES, make1 } from './synth.js';
 import { MORE } from './config.js';
+import { insist, loadAll } from './assets.js';
 
 // Сюда вписываем имена готовых записей из папки snd, например 'heel_step_1.m4a' или 'tape_1.mp3'. Чего нет в списке, то пока заглушка.
 export const FILES = [
@@ -37,11 +38,13 @@ export class Sound {
     for (const [n, i] of all) { this.raw.set(`${n}_${i}`, make1(n, i)); if (performance.now() - t > 12) { tick(this.raw.size / all.length); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } }
     // сперва плёнка этой ночи, потом всё, что звучит за ночь (это core), голоса других ночей и находок в конце; что пришло после первого касания, готовим сразу
     const soon = f => (f === `tape_${n}.mp3` ? 0 : /^(lamp|relay)_/.test(f) ? 1 : /^(tape|doc|read|count|say|final|echo|move_over|here_please|follow|morning|phone)/.test(f) ? 3 : 2), queue = (this.queue = [...FILES].sort((a, b) => soon(a) - soon(b))); let left = queue.filter(f => soon(f) < 3).length; const need = left; this.got = () => 1 - Math.max(0, left) / need;
-    const get = async f => { for (let k = 0; k < 3; k++) { try { const q = await fetch(new URL(`snd/${f}`, import.meta.url)); if (!q.ok) throw 0; this.raw.set(`file:${f}`, await q.arrayBuffer()); if (this.ctx) await this.ready(`file:${f}`); return; } catch (e) { await new Promise(r => setTimeout(r, 400 * (k + 1))); } } }; // не дошёл с трёх раз: останется тишина этого звука
-    await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length) { const f = queue.shift(), main = soon(f) < 3; await get(f); if (main && --left <= 0) open(); } })); open();
+    const get = async f => { try { this.raw.set(`file:${f}`, await (await insist(new URL(`snd/${f}`, import.meta.url), soon(f) < 3 ? 80000 : 600000)).arrayBuffer()); if (this.ctx) await this.ready(`file:${f}`); } catch { /* так и не дошёл: останется тишина этого звука */ } };
+    // голоса ждут, пока придут картинки аппаратной: на слабой связи ночь начнётся раньше. Плёнка, которую включили, не ждёт
+    let hold = loadAll().catch(() => {}).then(() => { hold = null; }); const wake = []; this.poke = () => { for (const ok of wake.splice(0)) ok(); };
+    await Promise.all(Array.from({ length: 8 }, async () => { while (queue.length) { while (hold && queue.length && soon(queue[0]) > 2 && queue[0] !== this.rush) await Promise.race([hold, new Promise(ok => { wake.push(ok); })]); if (!queue.length) break; const f = queue.shift(), main = soon(f) < 3; await get(f); if (main && --left <= 0) open(); } })); open();
   }
   // эта запись нужна сейчас: ставим её первой в очередь
-  first(f) { const i = this.queue?.indexOf(f) ?? -1; if (i > 0) this.queue.unshift(...this.queue.splice(i, 1)); }
+  first(f) { const i = this.queue?.indexOf(f) ?? -1; if (i > 0) this.queue.unshift(...this.queue.splice(i, 1)); if (i >= 0) { this.rush = f; this.poke?.(); } }
   // первый раз — только по касанию
   unlock() {
     if (!this.ctx) {

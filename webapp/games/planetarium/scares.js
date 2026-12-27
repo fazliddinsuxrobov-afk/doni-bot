@@ -168,9 +168,9 @@ export const SCARES = { lunokhod: (e, o) => attack(e, 'lunokhod', o), comet: (e,
 
 // ---------- «Снимок»: линза в упор, щелчок, вспышка ----------
 export function snap(env) {
-  const S = A.scare.sputnik, f = [0.465, 0.51];
+  const [S0, S1, S2] = [0, 1, 2].map(i => A.set[`snap_${i}`]), real = [S0, S1, S2].every(i => i?.width > 1), f = real ? [0.5, 0.49] : [0.465, 0.51], S = real ? S0 : A.scare.sputnik;
   return new Scene(env, [
-    { d: 0.3, start() { env.bare(true); env.sound.stopAll(); env.sound.play('vent_knock', { up: 1, gain: 0.5 }); }, draw(p, t) { black(env); full(env, S, { f, zoom: lerp(1.02, 1.32, ease(clamp(p * 1.3))), dx: sin(t * 60) * 0.004 }); } },
-    { d: 0.35, start() { env.sound.play('shutter', { gain: 0.9 }); env.buzz('medium'); }, draw(p) { black(env); full(env, S, { f, zoom: 1.36 }); const { g, pw, ph } = env; g.fillStyle = `rgba(255,250,238,${(env.reduce ? 0.3 : 0.95) * (1 - p)})`; g.fillRect(0, 0, pw, ph); } },
+    { d: 0.3, start() { env.bare(true); env.sound.stopAll(); env.sound.play('vent_knock', { up: 1, gain: 0.5 }); }, draw(p, t) { black(env); full(env, real && t > 0.25 ? S2 : real && t > 0.2 ? S1 : S, { f, zoom: lerp(1.02, 1.32, ease(clamp(p * 1.3))), dx: env.reduce ? 0 : sin(t * 60) * 0.004 }); } },
+    { d: 0.35, start() { env.sound.play('shutter', { gain: 0.9 }); env.buzz('medium'); }, draw(p) { black(env); full(env, real ? S2 : S, { f, zoom: 1.36 }); const { g, pw, ph } = env; g.fillStyle = `rgba(255,250,238,${(env.reduce ? 0.3 : 0.95) * (1 - p)})`; g.fillRect(0, 0, pw, ph); } },
   ], { kind: 'snap' });
 }

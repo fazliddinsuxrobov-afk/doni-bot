@@ -16,6 +16,7 @@ export class Walker {
   held() { return false; }
   step() {
     const N = this.night, side = ROOMS[this.room].door;
+    if (side && N.walkers.some(w => w !== this && w.at === side)) return false; // у двери уже стоят: второй ждёт в коридоре своей очереди
     if (side) { this.at = side; this.kill = this.wait = 0; this.arrived?.(); N.emit('door', { who: this.id, side }); return true; }
     const to = route(this.room, N.lock.room, N.rng);
     if (!to) return false;

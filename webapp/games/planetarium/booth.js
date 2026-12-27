@@ -3,13 +3,14 @@
 import { A, idle, pinBooth } from './assets.js';
 import { Box, glow, grad, grain, clamp, once } from './paint.js';
 import { actor, stand } from './actors.js';
+import { Guest, loadDoor } from './doorway.js';
 
 const RW = 1120, SIDE = 140, FULL = 1300, EYE = 496, F = { hall: 0.2, wall: 0.9, desk: 1, fore: 1.2 }, DESK = 0.76, SIDES = ['left', 'right'], TYPE = "'PT Mono', monospace";
 const DOOR = { z0: 2.95, z1: 1.98, h: 2.12, edge: 0.12, plane: 2.24 }, SX = { left: -1, right: 1 };
 // створка падает с разгоном и чуть подпрыгивает, вверх идёт ровно
 const fall = p => (p < 0.66 ? (p / 0.66) ** 2.2 : 1 - 0.035 * Math.sin(((p - 0.66) / 0.34) * Math.PI)), rise = p => p * p * (3 - 2 * p);
 export class Booth {
-  constructor() { this.t = 0; this.dust = Array.from({ length: 34 }, () => [Math.random() * RW, Math.random(), Math.random() * 6.3, 0.3 + Math.random() * 0.8]); this.was = { left: 0, right: 0 }; this.down = { left: true, right: true }; this.slam = { left: 9, right: 9 }; this.seen = {}; this.guests = {}; this.push = {}; this.shake = 0; }
+  constructor() { this.t = 0; this.dust = Array.from({ length: 34 }, () => [Math.random() * RW, Math.random(), Math.random() * 6.3, 0.3 + Math.random() * 0.8]); this.was = { left: 0, right: 0 }; this.down = { left: true, right: true }; this.slam = { left: 9, right: 9 }; this.seen = {}; this.guests = {}; this.comers = {}; this.push = {}; this.shake = 0; }
   // узкий экран видит половину комнаты, широкий — больше, вместо того чтобы всё увеличивать
   resize(w, h, dpr) {
     const k = Math.max(Math.min(w / 590, h / 790), h / FULL, w / (RW + SIDE * 2)), vw = w / k, H = h / k;
@@ -27,13 +28,14 @@ export class Booth {
   shift(f, pan) { return this.vw / 2 - RW / 2 - pan * this.span * f; }
   // на сколько повернуть взгляд, если палец прошёл dx пикселей экрана
   turn(dx) { return this.span > 1 ? dx / (this.k * this.span) : 0; }
-  update(dt) { this.t += dt; for (const s of SIDES) this.slam[s] += dt; for (const k in this.push) this.push[k] = Math.max(0, this.push[k] - dt * 6); this.shake = Math.max(0, this.shake - dt); for (const k in this.seen) { this.seen[k] += dt; this.guests[k]?.update(dt); } }
+  update(dt) { this.t += dt; for (const s of SIDES) this.slam[s] += dt; for (const k in this.push) this.push[k] = Math.max(0, this.push[k] - dt * 6); this.shake = Math.max(0, this.shake - dt); for (const k in this.seen) { this.seen[k] += dt; this.guests[k]?.update(dt); } for (const k in this.comers) this.comers[k].update(dt); }
   // первый показ каждой картинки: видеокарта забирает её заранее, без рывка посреди ночи
   // по одной и в настоящем размере, иначе она приготовит только уменьшенную
   async warm(g, on) {
     const step = f => { g.save(); g.globalAlpha = 0.004; const K = this.k * this.dpr; g.setTransform(K, 0, 0, K, 0, 0); f(); g.restore(); }; await pinBooth(this.h > this.w ? this.k * Math.min(2, devicePixelRatio || 1) : 9);
     for (const im of Object.values(A.booth)) { await idle(); if (!on()) return; step(() => g.drawImage(im.img, 0, 0, im.w, im.h)); }
     for (const id of ['lunokhod', 'comet', 'eclipse']) { await idle(); if (!on()) return; const a = actor(id); a.update(0.01); step(() => { g.scale(0.4, 0.4); a.draw(g, { haze: false }); }); }
+    loadDoor(this.h > this.w ? this.k * Math.min(2, devicePixelRatio || 1) : 1.5, im => { if (on()) step(() => g.drawImage(im, 0, 0, im.width / 1.5, im.height / 1.5)); }); // гости у двери догоняют: ночь их не ждёт
   }
   // st: pan -1..1, lamp 0..1, doors {left,right} 0..1 (закрыта), who {left:[],right:[]}, clock, mic, reels, ring, morning 0..1, dust, flat (без сдвига слоёв), jam, dead {}
   draw(g, st) {
@@ -44,8 +46,8 @@ export class Booth {
     g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingQuality = 'medium'; g.fillStyle = '#04060b'; g.fillRect(0, 0, vw, H); if (!B.on_wall) return;
     g.setTransform(K, 0, 0, K, qx * K, (oy + qy) * K);
     const wx = X(F.wall), dx = X(F.desk), [x0, y0, x1, y1] = this.win;
-    // зал за стеклом
-    g.save(); g.beginPath(); g.rect(wx + x0, y0, x1 - x0, y1 - y0); g.clip(); put(B.hall, X(F.hall)); if (D > 0) { g.fillStyle = `rgba(170,190,205,${0.55 * D})`; g.fillRect(wx + x0, y0, x1 - x0, y1 - y0); } g.restore();
+    // зал за стеклом, на рассвете — солнце через пролом купола
+    g.save(); g.beginPath(); g.rect(wx + x0, y0, x1 - x0, y1 - y0); g.clip(); put(B.hall, X(F.hall)); if (D > 0) put(B.hall_morn, X(F.hall), D); g.restore();
     for (const s of SIDES) this.doorway(g, s, wx, L, st);
     both('wall', wx);
     // без лампы остаются контуры дверей
@@ -58,7 +60,7 @@ export class Booth {
     if (st.dust && L > 0) { g.save(); g.globalCompositeOperation = 'lighter'; const fx = X(1.08), [a, b] = this.lampAt; for (const d of this.dust) { const y = -oy + (d[1] * H + this.t * 4 * d[3]) % H, x = d[0] + Math.sin(this.t * 0.25 * d[3] + d[2]) * 30, near = 1 - Math.min(1, Math.hypot(x - a, y - b) / 420); if (near <= 0) continue; g.fillStyle = `rgba(255,214,150,${0.42 * near * near * L})`; g.beginPath(); g.arc(fx + x, y, d[3] * 1.3, 0, 7); g.fill(); } g.restore(); }
     if (B.fore && Math.abs(pan) < 0.97) { g.globalAlpha = (1 - Math.abs(pan)) ** 0.7; /* у дверей кабели уходят с глаз */ g.drawImage(B.fore.img, vw / 2 - RW / 2 - 60 - pan * this.span * (st.flat ? 1 : F.fore), -oy + H / 2 - 620, RW + 120, RW + 120); g.globalAlpha = 1; }
     g.setTransform(K, 0, 0, K, 0, 0);
-    if (D > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = grad(g, 0, 0, 0, H, `rgba(120,140,160,${0.26 * D})`, `rgba(150,140,110,${0.14 * D})`); g.fillRect(0, 0, vw, H); g.restore(); }
+    if (D > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = grad(g, 0, 0, 0, H, `rgba(120,130,150,${0.07 * D})`, `rgba(150,125,90,${0.05 * D})`); g.fillRect(0, 0, vw, H); g.restore(); }
     // края темнее, в кадре лёгкое зерно
     if (!this.vig) { const v = (this.vig = g.createRadialGradient(vw / 2, H * 0.48, Math.min(vw, H) * 0.34, vw / 2, H * 0.48, Math.max(vw, H) * 0.64)); v.addColorStop(0, 'rgba(1,2,5,0)'); v.addColorStop(1, 'rgba(1,2,5,.7)'); }
     g.globalAlpha = 1 - 0.6 * D; g.fillStyle = this.vig; g.fillRect(0, 0, vw, H); g.globalAlpha = 1;
@@ -68,7 +70,9 @@ export class Booth {
     const { q, x0, x1, hole } = this.gap[side], p = st.doors[side], shut = p <= 0 ? 0 : p >= 1 ? 1 : this.down[side] ? fall(p) : rise(p), w = x1 - x0, who = st.who?.[side] || [], B = A.booth, n = side === 'left' ? 'L' : 'R', yb = Math.max(...q.map(a => a[1])), yt = Math.min(...q.map(a => a[1])), mid = wx + (x0 + x1) / 2, sx = SX[side];
     const put = (im, a) => { if (!im || a <= 0) return; g.globalAlpha = a; g.drawImage(im.img, wx + im.x, im.y, im.w, im.h); g.globalAlpha = 1; };
     g.save(); g.beginPath(); q.forEach(([a, b], i) => (i ? g.lineTo(wx + a, b) : g.moveTo(wx + a, b))); g.closePath(); g.clip(); g.fillStyle = '#030409'; g.fillRect(wx + x0, yt, w, yb - yt); put(B[`off_gap${n}`], 0.55 * (1 - L)); put(B[`on_gap${n}`], L);
-    for (const id of who) { // гость: тёмная фигура против света коридора, видно то, что горит у него самого. Чем ближе к входу, тем больше он в проёме
+    const come = who.find(Guest.ready); let c = this.comers[side]; if (come && c?.id !== come) c = this.comers[side] = new Guest(come);
+    if (c) { if (come) c.aim(st.near?.[side] || 0, shut, !!st.calm); else c.leave(!!st.calm); if (c.gone) delete this.comers[side]; else c.draw(g, side, wx, L); }
+    for (const id of who) { if (id === come) continue; // пока готовых кадров нет: тёмная фигура против света коридора, видно то, что горит у него самого. Чем ближе к входу, тем больше он в проёме
       const key = side + id, art = (this.guests[key] ||= Object.assign(actor(id), { mode: 'door', side: sx })), near = st.near?.[side] || 0; if (!(key in this.seen)) this.seen[key] = 0; art.near = near; art.reduce = !!st.calm; const e = 1 - (1 - clamp(this.seen[key] / 0.7)) ** 3, H0 = yb - yt, h = (id === 'comet' ? 0.92 : 0.86) * H0 * (0.88 + 0.12 * e + 0.2 * near), cx = mid + sx * (1 - e) * w * 0.7 - sx * near * w * 0.1, y = id === 'comet' ? hole[1] - h * (0.36 - near * 0.05) : yb - h * (1.03 - near * 0.1) - H0 * 0.05;
       if (L > 0) { g.globalCompositeOperation = 'lighter'; glow(g, mid, yt + H0 * 0.36, w * 1.15, '#7d9fb4', 0.42 * L * e, 1.5); g.globalCompositeOperation = 'source-over'; }
       const f = 0.2 + 0.8 * L; g.globalAlpha = e; stand(g, art, cx, y, h, { light: { amb: [0.02 + 0.05 * L, 0.02 + 0.045 * L, 0.026 + 0.04 * L], key: [0.62 * L * (0.4 + near), 0.4 * L * (0.4 + near), 0.2 * L * (0.4 + near)], dir: [-sx * 0.7, 0.05, 0.6], rim: [0.36 * f, 0.5 * f, 0.62 * f], hot: 0.75 + 0.6 * L, edge: 1.3 } }); g.globalAlpha = 1;

@@ -174,8 +174,10 @@ export const PLACE = { lunokhod: lunokhodAt, comet: cometAt };
 
 // вплотную к объективу: голова во весь кадр, дрожит и смотрит прямо в него
 const LENS = { amb: [0.5, 0.52, 0.55], key: [1, 0.95, 0.85], dir: [0.1, -0.2, 0.9], rim: [0.05, 0.08, 0.1], hot: 0.8 };
-export function nose(g, who, art, W, H) {
-  g.save(); g.fillStyle = 'rgba(3,5,10,.82)'; g.fillRect(0, 0, W, H); const t = art.t, jx = Math.sin(t * 53) * 5, jy = Math.sin(t * 41) * 4;
+export function nose(g, who, art, W, H, left = 0) {
+  const im = A.set[`lens_${who}_${left > 0.55 ? 0 : left > 0.25 ? 1 : 2}`]; // всё ближе к стеклу
+  if (im?.width > 1) { const t = art.t, q = art.reduce ? 0 : 1, k = Math.max(W / im.width, H / im.height) * (1.06 + (0.8 - left) * 0.05), w = im.width * k, h = im.height * k; g.drawImage(im, (W - w) / 2 + q * Math.sin(t * 53) * W * 0.008, (H - h) / 2 + q * Math.sin(t * 41) * H * 0.01, w, h); return; }
+  g.save(); g.fillStyle = 'rgba(3,5,10,.82)'; g.fillRect(0, 0, W, H); const t = art.t, q = art.reduce ? 0 : 1, jx = q * Math.sin(t * 53) * 5, jy = q * Math.sin(t * 41) * 4;
   if (who === 'lunokhod') { const k = H / 215; g.translate(W / 2 - 335 * k + jx, H * 0.56 - 292 * k + jy); g.scale(k, k); art.draw(g, { only: 'head', light: LENS, view: [150, 170, 370, 250], cam: { x: 335, y: 292, d: 420 } }); } else { const k = W / 420; g.translate(W / 2 - 512 * k + jx, H * 0.42 - 268 * k + jy); g.scale(k, k); art.draw(g, { light: LENS, view: [300, 130, 430, 330], cam: { x: 520, y: 300, d: 620 } }); }
   g.restore();
 }

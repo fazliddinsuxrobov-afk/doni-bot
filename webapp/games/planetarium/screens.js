@@ -2,7 +2,7 @@
 import { esc, icon } from '../../core/core.js';
 import { TAPES, DOCS, ENDINGS, words } from './story.js';
 import { A } from './assets.js';
-import { glow } from './paint.js';
+import { glow, clamp } from './paint.js';
 import { photo } from './stills.js';
 
 const box = document.querySelector('#screen');
@@ -43,9 +43,21 @@ export const asking = () => !!box.querySelector('.ask');
 
 // слова появляются одно за другим; возвращает функцию от времени в секундах
 export function byWord(node, text, total = 0) { const list = words(text, total); node.innerHTML = list.map(x => `<span class="${x.odd ? 'odd' : ''}">${esc(x.w)}</span>`).join(' '); const s = [...node.children]; let i = 0; const run = t => { while (i < list.length && t >= list[i].t) s[i++].classList.add('in'); }; run.total = list.total; return run; }
+// плёнка: магнитофон на столе крупным планом, камера медленно подходит, слова ложатся на тёмный стол
+const TAPE = { w: 780, h: 1560, at: 0.342, reels: [276.4, 503.6], y: 481.5, r: 103.7 };
 export function tape(n, on, { skip = 'Пропустить', wait = true } = {}) {
-  show(`<div class="mid"><div class="tape"><canvas width="960" height="720"></canvas><div></div></div></div><button class="skip ${wait ? 'wait' : ''}" data-do="skip">${skip}</button>`, 'black', on);
-  const c = el('canvas'), g = c.getContext('2d'), k = 960 / 0.56; spin = t => { const S = A.set, d = S.deck; if (!d) return; g.drawImage(d, 0, 0, 960, 720); [-1, 1].forEach((s, i) => { const im = S[`reel${i}`], r = im ? im.width / 2 : 0; if (!im) return; g.save(); g.translate(480 + s * 0.103 * k, 360 - 0.052 * k); g.rotate(t * (i ? 2.9 : 2.3)); g.drawImage(im, -r, -r); g.restore(); }); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 480, 640, 260, '#ff9a42', 0.05 + 0.02 * Math.sin(t * 9)); g.restore(); };
+  show(`<div class="mid low"><div class="tape"><canvas></canvas><div></div></div></div><button class="skip ${wait ? 'wait' : ''}" data-do="skip">${skip}</button>`, 'black', on);
+  const c = el('.tape canvas'), g = c.getContext('2d'), dust = Array.from({ length: 16 }, () => [Math.random(), Math.random(), 1 + Math.random() * 2.4, Math.random() * 6.3]); let since = -1;
+  spin = t => {
+    const im = A.set.tape; if (!im || im.width < 9 || !c.isConnected) return; if (since < 0) since = t;
+    const K = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight; if (c.width !== Math.round(W * K) || c.height !== Math.round(H * K)) { c.width = Math.round(W * K); c.height = Math.round(H * K); }
+    const wide = W > H * 0.75, s = (wide ? H / TAPE.h * 1.25 : Math.max(W / TAPE.w, H / TAPE.h)) * (1 + 0.07 * (1 - Math.exp((since - t) / 22))), iw = TAPE.w * s, ih = TAPE.h * s, x = (W - iw) / 2, y = clamp(H * 0.335 - TAPE.at * ih, H - ih, 0), live = 0.93 + 0.05 * Math.sin(t * 7.3) * Math.sin(t * 2.1);
+    g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = clamp((t - since) / 0.9) * live; g.drawImage(im, x, y, iw, ih);
+    TAPE.reels.forEach((cx, i) => { const q = A.set[`tape_reel${i}`], r = TAPE.r * s; if (!q || q.width < 9) return; g.save(); g.translate(x + cx * s, y + TAPE.y * s); g.rotate(t * (i ? 2.9 : 2.3)); g.drawImage(q, -r, -r, r * 2, r * 2); g.restore(); });
+    g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; for (const [a, b, r, f] of dust) glow(g, ((a + 0.012 * t * Math.sin(f)) % 1 + 1) % 1 * W, (((b - 0.008 * t * (0.4 + Math.cos(f) ** 2)) % 1 + 1) % 1) * H * 0.6, r * 1.6, '#ffc98a', 0.22 * (0.5 + 0.5 * Math.sin(t * 0.7 + f)));
+    g.globalCompositeOperation = 'source-over'; let v = g.createLinearGradient(0, 0, 0, H); [[0, 0.72], [0.2, 0.12], [0.44, 0], [0.58, 0.62], [0.8, 0.86], [1, 0.97]].forEach(([o, a]) => v.addColorStop(o, `rgba(2,2,3,${a})`)); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    if (x > 0) { v = g.createLinearGradient(x, 0, x + iw, 0); [[0, 1], [0.2, 0], [0.8, 0], [1, 1]].forEach(([o, a]) => v.addColorStop(o, `rgba(0,0,0,${a})`)); g.fillStyle = v; g.fillRect(x, 0, iw, H); }
+  };
   return byWord(el('.tape div'), TAPES[n]);
 }
 export const canSkip = () => el('.skip')?.classList.remove('wait');
