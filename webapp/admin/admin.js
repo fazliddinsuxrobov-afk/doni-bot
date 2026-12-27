@@ -1,7 +1,7 @@
 // Админка: обзор, игроки, рассылка. Данные отдаёт /api/admin/* и только тем, кто записан в ADMIN_IDS на сервере.
 import { $, tg, sound, haptic, img, esc, plural, initPage, toHub, api, confirmBox, toast } from '../core/core.js';
 
-const GAMES = { battleship: 'Морской бой', soccer: 'Футбол 1 на 1', drawduel: 'Рисуй и угадывай', chess: 'Шахматы 2.0', rps: 'Камень, ножницы, бумага', memory: 'Найди пары', merge: 'Снежный ком', flyer: 'Летучий снеговик', sudoku: 'Судоку', bubbles: 'Ёлочные шары', rope: 'Подарок на нитке', jigsaw: 'Пазлы', defense: 'Защита ёлки', shop: 'Магазин', life: 'Симулятор жизни', words: 'Цепочка слов', alias: 'Объясни слово', whoami: 'Кто я?', draw30: 'Нарисуй за 30 секунд' };
+const GAMES = { battleship: 'Морской бой', soccer: 'Футбол 1 на 1', drawduel: 'Рисуй и угадывай', chess: 'Шахматы 2.0', rps: 'Камень, ножницы, бумага', memory: 'Найди пары', merge: 'Снежный ком', flyer: 'Летучий снеговик', sudoku: 'Судоку', bubbles: 'Ёлочные шары', rope: 'Подарок на нитке', jigsaw: 'Пазлы', defense: 'Защита ёлки', shop: 'Магазин', life: 'Симулятор жизни', words: 'Цепочка слов', alias: 'Объясни слово', whoami: 'Кто я?', draw30: 'Нарисуй за 30 секунд', planetarium: 'Планетарий' };
 const place = id => GAMES[id] || (id === 'top' ? 'Смотрит рейтинг' : 'В меню');
 const pic = id => (GAMES[id] ? img(`win-${id}`) : img(id === 'top' ? 'cup' : 'hut'));
 const FACES = ['snowman', 'kid', 'tree', 'gift', 'bell', 'star', 'hat', 'mitten', 'ball', 'candle', 'sock', 'cane'];

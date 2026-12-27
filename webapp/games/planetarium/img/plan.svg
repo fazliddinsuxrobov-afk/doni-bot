@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 322" role="img" aria-label="План планетария">
+<rect x="0" y="0" width="360" height="322" fill="#081522"/>
+<rect x="42" y="12" width="36" height="4" fill="#10263A" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="38" y="8" width="44" height="4" fill="#10263A" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="34" y="4" width="52" height="4" fill="#10263A" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="12" y="20" width="336" height="292" fill="#A9C4D6"/>
+<g id="vestibule" class="room" data-name="Вестибюль">
+<rect x="14" y="22" width="168" height="44" fill="#0E2236" class="floor"/>
+<rect x="126" y="26" width="48" height="7" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<rect x="126" y="33" width="7" height="15" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<rect x="34" y="42" width="5" height="5" fill="#A9C4D6"/>
+<rect x="118" y="42" width="5" height="5" fill="#A9C4D6"/>
+<rect x="20" y="56" width="26" height="5" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+</g>
+<g id="observatory" class="room" data-name="Обсерватория">
+<rect x="186" y="22" width="160" height="44" fill="#0E2236" class="floor"/>
+<rect x="200" y="19.2" width="16" height="2.6" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<rect x="236" y="19.2" width="16" height="2.6" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<rect x="272" y="19.2" width="16" height="2.6" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<rect x="308" y="19.2" width="16" height="2.6" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<g transform="rotate(-24 308 44)">
+<rect x="288" y="39" width="34" height="10" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<rect x="320" y="41" width="14" height="6" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<rect x="281" y="41.5" width="7" height="5" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+</g>
+<path d="M308 50L300 62" fill="none" stroke="#5F8199" stroke-width="1"/>
+<path d="M308 50L316 62" fill="none" stroke="#5F8199" stroke-width="1"/>
+<path d="M195 36L206 28" fill="none" stroke="#5F8199" stroke-width="2.2"/>
+<path d="M200 33L196 43" fill="none" stroke="#5F8199" stroke-width="1"/>
+<path d="M200 33L204 43" fill="none" stroke="#5F8199" stroke-width="1"/>
+<path d="M215 36L226 28" fill="none" stroke="#5F8199" stroke-width="2.2"/>
+<path d="M220 33L216 43" fill="none" stroke="#5F8199" stroke-width="1"/>
+<path d="M220 33L224 43" fill="none" stroke="#5F8199" stroke-width="1"/>
+</g>
+<g id="planets" class="room" data-name="Зал планет">
+<rect x="14" y="70" width="104" height="120" fill="#0E2236" class="floor"/>
+<rect x="11.2" y="83" width="2.6" height="18" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<rect x="11.2" y="119" width="2.6" height="18" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<rect x="11.2" y="155" width="2.6" height="18" fill="#12304A" stroke="#A9C4D6" stroke-width="0.6"/>
+<circle cx="74" cy="102" r="15" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<ellipse cx="74" cy="102" rx="26" ry="7" fill="none" stroke="#5F8199" stroke-width="1.4" transform="rotate(-18 74 102)"/>
+<circle cx="34" cy="90" r="7" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="32" cy="120" r="4" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="100" cy="150" r="6" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="42" cy="162" r="10" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="70" cy="174" r="4.5" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="102" cy="80" r="4" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<path d="M34 158L50 158" fill="none" stroke="#5F8199" stroke-width="1"/>
+<path d="M33 164L51 164" fill="none" stroke="#5F8199" stroke-width="1"/>
+</g>
+<g id="star_hall" class="room" data-name="Звёздный зал">
+<circle cx="180" cy="130" r="58" fill="#0E2236" class="floor"/>
+<path d="M153.6 124.4A27 27 0 0 1 173.5 103.8" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M186.5 103.8A27 27 0 0 1 206.4 124.4" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M206.4 135.6A27 27 0 0 1 195.1 152.4" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M164.9 152.4A27 27 0 0 1 153.6 135.6" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M145.8 122.7A35 35 0 0 1 171.5 96.04" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M188.5 96.04A35 35 0 0 1 214.2 122.7" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M214.2 137.3A35 35 0 0 1 199.6 159" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M160.4 159A35 35 0 0 1 145.8 137.3" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M137.9 121.1A43 43 0 0 1 169.6 88.28" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M190.4 88.28A43 43 0 0 1 222.1 121.1" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M222.1 138.9A43 43 0 0 1 204 165.6" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M156 165.6A43 43 0 0 1 137.9 138.9" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M130.1 119.4A51 51 0 0 1 167.7 80.51" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M192.3 80.51A51 51 0 0 1 229.9 119.4" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M229.9 140.6A51 51 0 0 1 208.5 172.3" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<path d="M151.5 172.3A51 51 0 0 1 130.1 140.6" fill="none" stroke="#5F8199" stroke-width="4" stroke-dasharray="5 1.6"/>
+<circle cx="180" cy="123" r="6.5" fill="#12304A" stroke="#A9C4D6" stroke-width="1.2"/>
+<circle cx="180" cy="137" r="6.5" fill="#12304A" stroke="#A9C4D6" stroke-width="1.2"/>
+<rect x="178" y="126" width="4" height="8" fill="#A9C4D6"/>
+</g>
+<g id="lecturer" class="room" data-name="Лекторская">
+<rect x="242" y="70" width="104" height="64" fill="#0E2236" class="floor"/>
+<rect x="320" y="78" width="20" height="34" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="313" cy="90" r="5" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<path d="M343 80L343 110" fill="none" stroke="#A9C4D6" stroke-width="2"/>
+<rect x="254" y="74" width="30" height="11" fill="#12304A" stroke="#5F8199" stroke-width="1" rx="3"/>
+<circle cx="258" cy="124" r="4" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+</g>
+<g id="workshop" class="room" data-name="Мастерская">
+<rect x="242" y="138" width="104" height="52" fill="#0E2236" class="floor"/>
+<rect x="334" y="142" width="9" height="44" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<rect x="284" y="141" width="40" height="8" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<rect x="328" y="156" width="8" height="7" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="254" cy="148" r="6" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="254" cy="148" r="2" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="267" cy="146" r="3.5" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="320" cy="180" r="5" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="320" cy="180" r="1.6" fill="none" stroke="#5F8199" stroke-width="1"/>
+</g>
+<g id="cloakroom" class="room" data-name="Гардероб">
+<rect x="14" y="194" width="64" height="116" fill="#0E2236" class="floor"/>
+<path d="M20 204L58 204" fill="none" stroke="#5F8199" stroke-width="1.6"/>
+<path d="M23 200.5L23 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M28 200.5L28 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M33 200.5L33 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M38 200.5L38 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M43 200.5L43 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M48 200.5L48 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M53 200.5L53 207.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M20 220L58 220" fill="none" stroke="#5F8199" stroke-width="1.6"/>
+<path d="M23 216.5L23 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M28 216.5L28 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M33 216.5L33 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M38 216.5L38 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M43 216.5L43 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M48 216.5L48 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M53 216.5L53 223.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M20 276L58 276" fill="none" stroke="#5F8199" stroke-width="1.6"/>
+<path d="M23 272.5L23 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M28 272.5L28 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M33 272.5L33 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M38 272.5L38 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M43 272.5L43 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M48 272.5L48 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M53 272.5L53 279.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M20 292L58 292" fill="none" stroke="#5F8199" stroke-width="1.6"/>
+<path d="M23 288.5L23 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M28 288.5L28 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M33 288.5L33 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M38 288.5L38 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M43 288.5L43 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M48 288.5L48 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+<path d="M53 288.5L53 295.5" fill="none" stroke="#5F8199" stroke-width="2"/>
+</g>
+<g id="corridor_left" class="room" data-name="Левый коридор">
+<rect x="82" y="194" width="52" height="116" fill="#0E2236" class="floor"/>
+<rect x="100" y="200" width="17" height="106" fill="#12304A"/>
+<rect x="82.5" y="278" width="2.5" height="24" fill="#A9C4D6"/>
+</g>
+<g id="archive" class="room" data-name="Архив">
+<rect x="282" y="194" width="64" height="116" fill="#0E2236" class="floor"/>
+<rect x="296" y="202" width="46" height="8" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="301" cy="206" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="308" cy="206" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="315" cy="206" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="322" cy="206" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="329" cy="206" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="336" cy="206" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<rect x="296" y="218" width="46" height="8" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="301" cy="222" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="308" cy="222" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="315" cy="222" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="322" cy="222" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="329" cy="222" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="336" cy="222" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<rect x="296" y="274" width="46" height="8" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="301" cy="278" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="308" cy="278" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="315" cy="278" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="322" cy="278" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="329" cy="278" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="336" cy="278" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<rect x="296" y="290" width="46" height="8" fill="#12304A" stroke="#5F8199" stroke-width="1"/>
+<circle cx="301" cy="294" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="308" cy="294" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="315" cy="294" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="322" cy="294" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="329" cy="294" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+<circle cx="336" cy="294" r="2.4" fill="none" stroke="#5F8199" stroke-width="1"/>
+</g>
+<g id="corridor_right" class="room" data-name="Правый коридор">
+<rect x="226" y="194" width="52" height="116" fill="#0E2236" class="floor"/>
+<rect x="243" y="200" width="17" height="106" fill="#12304A"/>
+<path d="M276 200L276 238" fill="none" stroke="#5F8199" stroke-width="1.4"/>
+<path d="M273 200L273 238" fill="none" stroke="#5F8199" stroke-width="1.4"/>
+</g>
+<rect x="122" y="162" width="13" height="32" fill="#0E2236"/>
+<rect x="225" y="162" width="13" height="32" fill="#0E2236"/>
+<g id="control_room">
+<rect x="138" y="194" width="84" height="116" fill="#1B2A33" class="floor"/>
+<circle cx="180" cy="238" r="34" fill="#D9A957" opacity=".13"/>
+<path d="M152 228A34 30 0 0 1 208 228L202 238A26 22 0 0 0 158 238" fill="#2A3A42" stroke="#D9A957" stroke-width="1.2"/>
+<circle cx="180" cy="213" r="3.4" fill="#D9A957"/>
+<rect x="162" y="219" width="8" height="6" fill="#0E2236" stroke="#D9A957" stroke-width="0.8"/>
+<rect x="191" y="219" width="8" height="6" fill="#0E2236" stroke="#D9A957" stroke-width="0.8"/>
+<circle cx="180" cy="250" r="8" fill="#2A3A42" stroke="#D9A957" stroke-width="1.2"/>
+<path d="M173 256A10 10 0 0 0 187 256" fill="none" stroke="#D9A957" stroke-width="2.2"/>
+<rect x="158" y="190.6" width="44" height="4.6" fill="#0E2236" stroke="#D9A957" stroke-width="1"/>
+</g>
+<g id="doors">
+<rect x="48" y="17.4" width="24" height="5.2" fill="#0E2236"/>
+<path d="M48 20L48 30" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M72 20L72 30" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<rect x="79" y="65.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M79 68L79 82" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M79 82A14 14 0 0 0 93 68" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="161" y="67.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M161 70L161 56" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M161 56A14 14 0 0 1 175 70" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="181.4" y="47" width="5.2" height="14" fill="#0E2236"/>
+<path d="M184 47L170 47" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M170 47A14 14 0 0 0 184 61" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="291" y="65.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M291 68L291 82" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M291 82A14 14 0 0 0 305 68" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="117.4" y="123" width="5.2" height="14" fill="#0E2236"/>
+<path d="M120 123L106 123" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M106 123A14 14 0 0 0 120 137" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="99" y="189.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M99 192L99 206" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M99 206A14 14 0 0 0 113 192" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="237.4" y="115" width="5.2" height="14" fill="#0E2236"/>
+<path d="M240 115L254 115" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M254 115A14 14 0 0 1 240 129" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="291" y="133.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M291 136L291 150" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M291 150A14 14 0 0 0 305 136" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="253" y="189.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M253 192L253 206" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M253 206A14 14 0 0 0 267 192" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="307" y="189.4" width="14" height="5.2" fill="#0E2236"/>
+<path d="M307 192L307 178" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M307 178A14 14 0 0 1 321 192" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="277.4" y="249" width="5.2" height="14" fill="#0E2236"/>
+<path d="M280 249L294 249" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M294 249A14 14 0 0 1 280 263" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="77.4" y="249" width="5.2" height="14" fill="#0E2236"/>
+<path d="M80 249L66 249" fill="none" stroke="#A9C4D6" stroke-width="1.8"/>
+<path d="M66 249A14 14 0 0 0 80 263" fill="none" stroke="#5F8199" stroke-width="0.7"/>
+<rect x="122" y="189.5" width="12" height="5" fill="#0E2236"/>
+<rect x="226" y="189.5" width="12" height="5" fill="#0E2236"/>
+</g>
+<g id="control_doors">
+<rect x="133.4" y="245" width="5.2" height="22" fill="#D9A957"/>
+<rect x="221.4" y="245" width="5.2" height="22" fill="#D9A957"/>
+</g>
+<g id="labels" pointer-events="none">
+<text x="96" y="49.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Вестибюль</text><text x="96" y="49.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#E8F1F6">Вестибюль</text>
+<text x="252" y="49.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Обсерватория</text><text x="252" y="49.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#E8F1F6">Обсерватория</text>
+<text x="66" y="139.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Зал планет</text><text x="66" y="139.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#E8F1F6">Зал планет</text>
+<text x="180" y="173.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Звёздный зал</text><text x="180" y="173.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" fill="#E8F1F6">Звёздный зал</text>
+<text x="280" y="109.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Лекторская</text><text x="280" y="109.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#E8F1F6">Лекторская</text>
+<text x="285" y="170.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Мастерская</text><text x="285" y="170.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#E8F1F6">Мастерская</text>
+<text x="44" y="251.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Гардероб</text><text x="44" y="251.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" fill="#E8F1F6">Гардероб</text>
+<text x="314" y="251.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#0E2236" stroke="#0E2236" stroke-width="3.5" stroke-linejoin="round">Архив</text><text x="314" y="251.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#E8F1F6">Архив</text>
+<text x="108" y="255.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" transform="rotate(-90 108 252)" fill="#12304A" stroke="#12304A" stroke-width="3.5" stroke-linejoin="round">Левый коридор</text><text x="108" y="255.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" transform="rotate(-90 108 252)" fill="#E8F1F6">Левый коридор</text>
+<text x="252" y="255.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" transform="rotate(90 252 252)" fill="#12304A" stroke="#12304A" stroke-width="3.5" stroke-linejoin="round">Правый коридор</text><text x="252" y="255.675" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="500" transform="rotate(90 252 252)" fill="#E8F1F6">Правый коридор</text>
+<text x="180" y="287.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#1B2A33" stroke="#1B2A33" stroke-width="3.5" stroke-linejoin="round">Аппаратная</text><text x="180" y="287.85" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="500" fill="#F2D29B">Аппаратная</text>
+<text x="180" y="301.5" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="400" fill="#1B2A33" stroke="#1B2A33" stroke-width="3.5" stroke-linejoin="round">(ты)</text><text x="180" y="301.5" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="400" fill="#F2D29B">(ты)</text>
+</g>
+</svg>

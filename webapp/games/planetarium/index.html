@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070B16">
+<title>Планетарий</title>
+<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="../../core/fonts.css">
+<link rel="stylesheet" href="../../core/ui.css">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="../../core/core.js">
+<link rel="modulepreload" href="game.js">
+<link rel="modulepreload" href="screens.js">
+<link rel="modulepreload" href="booth.js">
+<link rel="modulepreload" href="cams.js">
+<link rel="modulepreload" href="rooms.js">
+<link rel="preload" as="image" href="img/set/front_0.webp">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div id="desk" hidden>
+      <button data-key="left" aria-label="Левая дверь"></button><button data-key="right" aria-label="Правая дверь"></button>
+      <button data-key="lamp" aria-label="Лампа"></button><button data-key="cams" aria-label="Камеры"><small id="noSignal" hidden>Нет сигнала</small></button>
+      <button id="btnMic" aria-label="Микрофон" hidden></button>
+    </div>
+    <div id="hud" hidden>
+      <span id="clock">00:00</span>
+      <div id="power"><b id="energy">Энергия 100%</b><span id="use" role="img" aria-label="Расход энергии"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div id="tools"><button id="btnMute" aria-label="Звук"><i data-icon="sound"></i></button><button id="btnPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
+    </div>
+    <div id="cams" aria-hidden="true">
+      <div id="lens"><canvas id="cam"></canvas><span id="room"></span><i class="glass"></i></div>
+      <div id="plan"><div id="map"></div><svg id="zones" viewBox="0 0 360 322"></svg></div>
+      <div id="camBar"><button class="key" id="btnSpeak"><b>Динамик</b><small></small></button><button class="key" id="btnLock"><b>Замок</b><small></small></button><button class="key hold" id="btnReset" hidden><b>Перезапуск</b><svg class="ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/></svg></button><button class="key" id="btnClose"><b>Закрыть</b></button></div>
+    </div>
+  </div>
+  <canvas id="over"></canvas>
+  <div id="line" aria-live="polite"></div>
+  <div id="big"></div>
+  <div id="note"></div>
+  <div id="found"></div>
+  <div id="cap"></div>
+  <div id="screen"></div>
+  <div id="turn"><b>Поверни телефон</b></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

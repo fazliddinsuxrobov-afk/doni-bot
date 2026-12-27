@@ -1,0 +1,6 @@
+# строки, которые раньше были только текстом: названия ночей, концовок и экранов — голос Веры
+import sys; sys.argv = ['make2.py', 'none']; src = open('make2.py').read().split("json.dump({k: v[0]")[0]; exec(src)
+L = {f'night_{i + 1}': (f'Ночь {w}.', VERA + 'Announcing calmly and slowly, almost a whisper, a hint of menace.', 190) for i, w in enumerate(('первая', 'вторая', 'третья', 'четвёртая', 'пятая'))}
+L |= {'say_1': ('Смена сдана.', VERA + 'Soft, relieved, tired.', 190), 'say_2': ('Сеанс окончен.', VERA + 'Final, slow, very quiet.', 190), 'say_3': ('Звезда без номера.', VERA + 'Tender, moved, slow.', 190), 'say_thanks': ('Спасибо. Можно отдыхать.', VERA + 'Warm, grateful, long pause between sentences.', 190), 'say_again': ('Сеанс продолжается.', VERA + 'Cold, gentle, unsettling, slow.', 190), 'say_back': ('Ты уходил. Мы подождали.', VERA + 'Whispering close to the ear, patient, threatening, long pause between sentences.', 190)}
+want = list(L); tries = 4; m = load_model(VD); best = json.load(open('best3.json')) if os.path.exists('best3.json') else {}
+exec("for n in want:" + open('make2.py').read().split("for n in want:")[1].replace('best2.json', 'best3.json').split("print('ВТОРОЙ")[0]); print('ТРЕТИЙ_НАБОР_ГОТОВ')
