@@ -7,7 +7,7 @@ import { hasFile } from './sound.js';
 import { lost } from './after.js';
 import { actor, stand } from './actors.js';
 import { Figure, paint, turn } from './alive.js';
-import { hasFilm, filmStep } from './films.js';
+import { hasFilm, filmStep, cue } from './films.js';
 
 const R = Math.random, between = (a, b) => a + R() * (b - a), SX = s => (s === 'left' ? -1 : 1), { sin, cos, abs, max, min, PI } = Math;
 
@@ -119,6 +119,18 @@ function cable(g, c, p, t) {
 }
 function wraps(w, h) { return Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * 6.283 + between(-0.2, 0.2), far = Math.hypot(w, h) * 0.62, b = a + PI + between(-0.7, 0.7); return { a: [w / 2 + cos(a) * far, h / 2 + sin(a) * far], b: [w / 2 + cos(b) * w * between(0.1, 0.42), h / 2 + sin(b) * h * between(0.08, 0.34)], t0: i * 0.014, s: (w / 390) * between(0.3, 0.6), k: i % 3, m: i % 2 ? -1 : 1, v: between(8, 15), f: R() * 6 }; }); }
 
+// без ролика (выключены вспышки или он не пошёл): три его кадра плавно сменяют друг друга, камера еле заметно подъезжает
+const SHOTS = {
+  lunokhod: { at: [0, 1.35, 2.9], end: 4.3, cues: [[0.75, 'cry'], [1.35, 'blow'], [1.8, 'land'], [2.1, 'follow'], [2.6, 'wheel', 0.8], [3.4, 'wheel', 1.1]] },
+  comet: { at: [0, 1.2, 2.8], end: 4.1, cues: [[0.2, 'drag', 0.7], [0.8, 'cry'], [1.1, 'yank'], [1.6, 'land'], [2, 'drag', 1], [2.5, 'brush', 0.9, 1.1], [2.8, 'growl'], [3.6, 'bite']] },
+  eclipse: { at: [0, 1.3, 2.9], end: 4.3, cues: [[0.2, 'jam'], [0.45, 'wind'], [0.9, 'burn', 0.7], [1.9, 'nail', 0.5], [2.6, 'tear', 0.8], [3.3, 'breath', 1], [3.7, 'low']] },
+};
+const shots = who => { const l = [0, 1, 2].map(i => A.set[`shot_${who}_${i}`]); return l.every(im => im?.width > 1) ? l : null; };
+function shotStep(env, who, pics, quick, calm) {
+  const { at, end, cues } = SHOTS[who], from = quick ? at[1] - 0.35 : 0, soft = calm ? 0.6 : 0.14; let i = cues.findIndex(c => c[0] >= from);
+  return { d: end - from, run(p, t) { while (i < cues.length && from + t >= cues[i][0]) cue(env, who, cues[i++], { quick, speak: (n, o) => speak(env, n, o) }); },
+    draw(p, t) { const T = from + t; black(env); pics.forEach((im, n) => { const a = clamp((T - at[n]) / (n ? soft : 0.35)); if (a > 0 && !(T > at[n + 1] + soft)) full(env, im, { a, zoom: 1.02 + 0.035 * (T - at[n]) }); }); const o = clamp((T - end + 0.45) / 0.4); if (o > 0) black(env, o); } };
+}
 function attack(env, who, { side = 'left', variant = 0, quick = false, seen = false }) {
   const { st, sound } = env, calm = env.reduce, K = new Attack(env, who, side, calm), sx = K.sx, plan = BLOWS[who][variant](sx), steps = [], dark = quick ? 0.42 : who === 'eclipse' ? 0.95 : 0.72, slow = calm ? 1.5 : 1;
   const step = o => { const { run } = o; steps.push({ ...o, run(p, t, dt) { K.tick(dt); run?.(p, t, dt); } }); };
@@ -153,9 +165,10 @@ function attack(env, who, { side = 'left', variant = 0, quick = false, seen = fa
   // 6. картинка обрывается
   step({ d: calm ? 0.2 : 0.3, start() { sound.play('relay_click', { gain: 0.5 }); }, draw: p => lost(env, p) });
   // есть ролик — всё от удара до обрыва играет он
-  let scene = null; if (!calm && hasFilm(who)) { const rest = steps.splice(1); steps.push(filmStep(env, who, { quick, rest, speak: (n, o) => speak(env, n, o), scene: () => scene })); steps[0].d = 0.3; }
+  let scene = null; const film = !calm && hasFilm(who), pics = shots(who); if (pics) { const s = shotStep(env, who, pics, quick, calm); steps.splice(1, steps.length); step(s); step({ d: 0.2, draw: () => black(env) }); steps[0].draw = () => black(env); steps[0].d = 0.3; }
+  if (film) { const rest = steps.splice(1); steps.push(filmStep(env, who, { quick, rest, speak: (n, o) => speak(env, n, o), scene: () => scene })); steps[0].d = who === 'eclipse' ? 0.01 : 0.3; /* у Затмения застывает сама комната, темнота ни к чему */ }
   // пощёчины Затмения: «Сеанс продолжается» оказывается обманом
-  if (plan.fake && !quick) { const last = BLOWS.eclipse[0](sx).blows[0]; let said = false; step({ d: 1.15, start() { K.sheet = null; env.fake(true); }, run(p) { env.letters(clamp((p - 0.6) / 0.4)); }, draw: () => env.sky(1) }); step({ d: 0.42, start() { env.fake(false); sound.hit('eclipse'); }, run(p, t) { if (!said && t > 0.2) { said = true; K.hit(0.5, 0.45, 1.2); } }, draw(p, t) { K.begin(); K.near('zatmenie_1', { o: 0.4 + p * 1.6, k: 1.2, zoom: 1 + p, split: 0.002 }); K.limb('palm', clamp(t / 0.2), { ...last, k: 1 - clamp((t - 0.25) / 0.17) }); K.end(); } }); step({ d: 0.2, draw: () => black(env) }); }
+  if (plan.fake && !quick && !film && !pics) { const last = BLOWS.eclipse[0](sx).blows[0]; let said = false; step({ d: 1.15, start() { K.sheet = null; env.fake(true); }, run(p) { env.letters(clamp((p - 0.6) / 0.4)); }, draw: () => env.sky(1) }); step({ d: 0.42, start() { env.fake(false); sound.hit('eclipse'); }, run(p, t) { if (!said && t > 0.2) { said = true; K.hit(0.5, 0.45, 1.2); } }, draw(p, t) { K.begin(); K.near('zatmenie_1', { o: 0.4 + p * 1.6, k: 1.2, zoom: 1 + p, split: 0.002 }); K.limb('palm', clamp(t / 0.2), { ...last, k: 1 - clamp((t - 0.25) / 0.17) }); K.end(); } }); step({ d: 0.2, draw: () => black(env) }); }
   return (scene = new Scene(env, steps, { skip: seen, kind: who }));
 }
 // кто стоит над упавшей камерой: фигура лежит на экране боком, как и весь вид

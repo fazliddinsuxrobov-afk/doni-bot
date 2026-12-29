@@ -1,4 +1,4 @@
-// Экран после проигрыша: камера лежит на полу с разбитым стеклом, над ней стоит тот, кто пришёл последним.
+// Экран после проигрыша: камера лежит на полу, над ней стоит тот, кто пришёл последним. Стекло разбито, если по нему били.
 import { A, bitmap } from './assets.js';
 import { rng, once, clamp } from './paint.js';
 import { grains } from './stills.js';
@@ -11,7 +11,7 @@ export async function prepare(who) {
 }
 const frame = (who, i) => (kept.who === who && kept.f[i]) || A.set[`dead_${who}_${i}`];
 // где у кого горит (точка картинки, к ней камеру и тянет) и как быстро дышит жар
-const HEAT = { lunokhod: [0.51, 0.33, 1.7], comet: [0.5, 0.36, 2.6], eclipse: [0.52, 0.4, 1.1] }, LEAK = [[0.2, 6.1, 0], [0.74, 8.3, 3.1], [0.9, 11.7, 5]];
+const HEAT = { lunokhod: [0.49, 0.38, 1.7], comet: [0.55, 0.22, 2.6], eclipse: [0.53, 0.33, 1.1] }, LEAK = [[0.2, 6.1, 0], [0.74, 8.3, 3.1], [0.9, 11.7, 5]];
 const jerk = { at: 4, till: 0, n: 0, next: 0, t: 0 };
 // сначала темно, потом в нём загорается свет; дальше он изредка дёргается ближе
 function pose(t) {
@@ -26,7 +26,7 @@ export function night(g, w, h, t, who, { a = 1, still = false } = {}) {
   if (n) put(frame(who, 1), 1); else { put(off, 1); put(frame(who, 0), lit); }
   // капли с потолка летят прямо в объектив
   if (!still) for (const [q, d, o] of LEAK) { const p = ((t + o) % d) / 0.62; if (p < 1) { const r = 1.2 + 9 * p ** 3, X = w * (0.5 + (q - 0.5) * (0.5 + 0.7 * p)), Y = h * (0.08 + 0.95 * p * p); g.globalAlpha = a; g.fillStyle = '#010202'; g.beginPath(); g.ellipse(X, Y, r * 0.8, r * 1.5, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(190,214,222,.5)'; g.fillRect(X - r * 0.4, Y - r * 0.7, Math.max(0.8, r * 0.16), r * 0.9); } }
-  const c = A.set.crack; if (c) { const q = Math.max(w / c.width, h / c.height); g.globalAlpha = 0.85 * a; g.drawImage(c, (w - c.width * q) / 2, (h - c.height * q) / 2, c.width * q, c.height * q); }
+  const c = who === 'lunokhod' || still ? A.set.crack : null; if (c) { const q = Math.max(w / c.width, h / c.height); g.globalAlpha = 0.85 * a; g.drawImage(c, (w - c.width * q) / 2, (h - c.height * q) / 2, c.width * q, c.height * q); }
   const G = grains(), i = still ? 0 : Math.floor(t * 14), s = 320, ox = (i * 97) % s, oy = (i * 61) % s; g.globalAlpha = still ? 0.2 : n ? 0.8 : 0.36; for (let X = -ox; X < w; X += s) for (let Y = -oy; Y < h; Y += s) g.drawImage(G[i % 4], X, Y, s, s);
   g.globalAlpha = 1; g.fillStyle = once(`end${w | 0}x${h | 0}`, () => { const q = g.createLinearGradient(0, h * 0.46, 0, h); q.addColorStop(0, 'rgba(1,2,4,0)'); q.addColorStop(0.4, 'rgba(1,2,4,.66)'); q.addColorStop(1, 'rgba(1,2,4,.94)'); return q; }); g.fillRect(0, h * 0.46, w, h * 0.54);
 }

@@ -34,7 +34,7 @@ let ready = null, plan = null, front = null;
 // фон меню нужен первым
 export const loadMenu = () => (front ||= Promise.all([0, 1, 2].map(n => plain(url(`set/front_${n}.webp`)))).then(l => { A.set.front = l; }));
 // сперва то, без чего ночь не начать: аппаратная и гости; got — сколько уже пришло, 0..1
-const SCARE = ['lunokhod_off', 'lunokhod_on', 'kometa_1', 'kometa_2', 'kometa_3', 'zatmenie_1', 'zatmenie_2', 'sputnik'], SET = ['menu', 'end', 'top', 'photo', 'win_on', 'win_off', 'cable_0', 'cable_1', 'cable_2', 'fist', 'claw', 'palm', 'floor', 'crack', ...['lunokhod', 'comet', 'eclipse'].flatMap(w => [0, 1, 2].map(i => `dead_${w}_${i}`)), ...['lunokhod', 'comet'].flatMap(w => [`behind_${w}`, ...[0, 1, 2].map(i => `lens_${w}_${i}`)]), 'snap_0', 'snap_1', 'snap_2'];
+const SCARE = ['lunokhod_off', 'lunokhod_on', 'kometa_1', 'kometa_2', 'kometa_3', 'zatmenie_1', 'zatmenie_2', 'sputnik'], SET = ['menu', 'end', 'top', 'photo', 'win_on', 'win_off', 'cable_0', 'cable_1', 'cable_2', 'fist', 'claw', 'palm', 'floor', 'crack', ...['lunokhod', 'comet', 'eclipse'].flatMap(w => [0, 1, 2].map(i => `dead_${w}_${i}`)), ...['lunokhod', 'comet'].flatMap(w => [`behind_${w}`, ...[0, 1, 2].map(i => `lens_${w}_${i}`)]), 'snap_0', 'snap_1', 'snap_2', ...['lunokhod', 'comet', 'eclipse'].flatMap(w => [0, 1, 2].map(i => `shot_${w}_${i}`))];
 const TAPE = ['tape', 'tape_reel0', 'tape_reel1']; let total = 1, come = 0; export const got = () => Math.min(1, come / total);
 export const loadAll = () => (ready ||= (async () => {
   for (const f of SCARE) A.scare[f] = canvas(1, 1); for (const f of SET) A.set[f] = canvas(1, 1);

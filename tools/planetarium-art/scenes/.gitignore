@@ -1,0 +1,6 @@
+models/
+pylib/
+__pycache__/
+room*.blend
+room*.blend1
+out/
